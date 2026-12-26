@@ -4,6 +4,7 @@ import type { Camera } from '../canvas/camera';
 import { createFrameScheduler } from '../canvas/frameScheduler';
 import { attachGestures } from '../canvas/gestures';
 import { renderScene } from '../canvas/renderScene';
+import { createSampleStructures } from '../canvas/sampleScene';
 import { CANVAS_FONT_FACES, readPalette } from '../canvas/style/palette';
 import {
   applyResize,
@@ -35,8 +36,10 @@ export function InfiniteCanvas() {
     const style = getComputedStyle(canvas);
     const palette = readPalette((name) => style.getPropertyValue(name));
     const camera = () => layout.camera ?? DEFAULT_CAMERA;
+    // Static for now; once structures change, lay them out again on change.
+    const scenes = createSampleStructures().map((s) => s.layout());
 
-    const draw = () => renderScene(ctx, camera(), viewport, palette);
+    const draw = () => renderScene(ctx, camera(), viewport, palette, scenes);
     const frames = createFrameScheduler(
       draw,
       (cb) => requestAnimationFrame(cb),

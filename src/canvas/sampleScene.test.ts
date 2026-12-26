@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { drawSampleScene } from './sampleScene';
+import { drawScene } from './drawScene';
+import { createSampleStructures } from './sampleScene';
 import { ARRAY_GAP, NODE_SIZE } from './style/nodes';
 import { NIGHT_PALETTE as p } from './style/palette';
 import { createFakeContext } from './testing/fakeContext';
 
-describe('drawSampleScene', () => {
+describe('createSampleStructures', () => {
   const fake = createFakeContext();
-  drawSampleScene(fake.ctx, p);
+  for (const s of createSampleStructures()) drawScene(fake.ctx, s.layout(), p);
   const texts = fake.named('fillText').map((c) => c.args[0]);
 
   it('draws every edge (none skipped as too short)', () => {
@@ -16,11 +17,10 @@ describe('drawSampleScene', () => {
   });
 
   it('shows capacity slots and missing values as hyphens', () => {
-    expect(texts.filter((t) => t === '-').length).toBeGreaterThanOrEqual(3);
+    expect(texts.filter((t) => t === '-')).toHaveLength(4);
   });
 
   it('spaces array cells 8 units apart, centered on the origin', () => {
-    // Each node's fill path is a roundRect at its full size; array row is y = -424.
     const xs = [
       ...new Set(
         fake
@@ -44,7 +44,7 @@ describe('drawSampleScene', () => {
 
   it('labels the list and tree', () => {
     expect(texts).toEqual(
-      expect.arrayContaining(['head', 'curr', 'tail', 'root']),
+      expect.arrayContaining(['head', 'curr', 'tail', 'root', 'size']),
     );
   });
 
