@@ -1,6 +1,6 @@
 import { drawEdge } from './style/edges';
 import { type Rect, rectAt } from './style/geometry';
-import { drawLabel } from './style/labels';
+import { drawLabels } from './style/labels';
 import { ARRAY_GAP, drawNode, NODE_SIZE, type NodeState } from './style/nodes';
 import type { Palette } from './style/palette';
 
@@ -14,8 +14,10 @@ type SampleNode = {
   y: number;
   value: string | null;
   state: NodeState;
-  above?: string;
-  below?: string;
+  /** Labels above the node, nearest first. */
+  above?: string[];
+  /** Labels below the node, nearest first. */
+  below?: string[];
 };
 
 const node = (n: SampleNode): Rect =>
@@ -41,26 +43,41 @@ const ARRAY: SampleNode[] = [
   y: -400,
   value,
   state: state as NodeState,
-  below: String(i),
-  above: i === 3 ? 'i' : i === 5 ? 'size' : undefined,
+  below: [String(i)],
+  // Two pointers on one cell stack: `i` nearest, `j` above it.
+  above: i === 3 ? ['i', 'j'] : i === 5 ? ['size'] : undefined,
 }));
 
 const LIST: SampleNode[] = [
-  { x: -320, y: -200, value: '3', state: 'visited', above: 'head', below: '0' },
-  { x: -160, y: -200, value: '8', state: 'visited', below: '1' },
-  { x: 0, y: -200, value: '5', state: 'active', above: 'curr', below: '2' },
-  { x: 160, y: -200, value: '12', state: 'comparing', below: '3' },
-  { x: 320, y: -200, value: '7', state: 'removed', above: 'tail', below: '4' },
+  {
+    x: -320,
+    y: -200,
+    value: '3',
+    state: 'visited',
+    above: ['head'],
+    below: ['0'],
+  },
+  { x: -160, y: -200, value: '8', state: 'visited', below: ['1'] },
+  { x: 0, y: -200, value: '5', state: 'active', above: ['curr'], below: ['2'] },
+  { x: 160, y: -200, value: '12', state: 'comparing', below: ['3'] },
+  {
+    x: 320,
+    y: -200,
+    value: '7',
+    state: 'removed',
+    above: ['tail'],
+    below: ['4'],
+  },
 ];
 
 const TREE: SampleNode[] = [
-  { x: 0, y: 0, value: '50', state: 'visited', above: 'root' },
+  { x: 0, y: 0, value: '50', state: 'visited', above: ['root'] },
   { x: -200, y: 120, value: '30', state: 'default' },
   { x: 200, y: 120, value: '70', state: 'active' },
-  { x: -300, y: 240, value: '20', state: 'default', below: 'min' },
+  { x: -300, y: 240, value: '20', state: 'default', below: ['min'] },
   { x: -100, y: 240, value: '40', state: 'default' },
   { x: 100, y: 240, value: '60', state: 'comparing' },
-  { x: 300, y: 240, value: '80', state: 'default', below: 'max' },
+  { x: 300, y: 240, value: '80', state: 'default', below: ['max'] },
 ];
 
 /** Parent → child, as indexes into TREE. */
@@ -84,8 +101,8 @@ export function drawSampleScene(ctx: CanvasRenderingContext2D, p: Palette) {
   for (const n of [...ARRAY, ...LIST, ...TREE]) {
     const r = node(n);
     drawNode(ctx, r, n.value, n.state, p);
-    if (n.above) drawLabel(ctx, r, n.above, 'above', p);
-    if (n.below) drawLabel(ctx, r, n.below, 'below', p);
+    if (n.above) drawLabels(ctx, r, n.above, 'above', p);
+    if (n.below) drawLabels(ctx, r, n.below, 'below', p);
   }
   ctx.restore();
 }

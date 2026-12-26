@@ -4,24 +4,36 @@ import { font, type Palette } from './palette';
 export type LabelSide = 'above' | 'below';
 
 export const LABEL_FONT = font(14);
-/** Space between the node and its label. */
+/** Distance between stacked labels' baselines. */
+export const LABEL_LINE_HEIGHT = 17;
+/** Space between the node and its nearest label. */
 const GAP = 8;
 
-/** Text centered above or below a node, in Ubuntu Mono. */
-export function drawLabel(
+/**
+ * Labels centered above or below a node, in Ubuntu Mono, one per line. The
+ * first label sits nearest the node and the rest stack away from it (upwards
+ * above, downwards below). Empty labels are skipped without leaving a gap.
+ */
+export function drawLabels(
   ctx: CanvasRenderingContext2D,
   node: Rect,
-  text: string,
+  labels: readonly string[],
   side: LabelSide,
   p: Palette,
 ) {
-  if (!text) return;
+  const lines = labels.filter(Boolean);
+  if (lines.length === 0) return;
+
+  const above = side === 'above';
+  const x = node.x + node.w / 2;
+  const start = above ? node.y - GAP : node.y + node.h + GAP;
+  const step = above ? -LABEL_LINE_HEIGHT : LABEL_LINE_HEIGHT;
+
   ctx.save();
   ctx.font = LABEL_FONT;
   ctx.fillStyle = p.muted;
   ctx.textAlign = 'center';
-  ctx.textBaseline = side === 'above' ? 'bottom' : 'top';
-  const y = side === 'above' ? node.y - GAP : node.y + node.h + GAP;
-  ctx.fillText(text, node.x + node.w / 2, y);
+  ctx.textBaseline = above ? 'bottom' : 'top';
+  lines.forEach((text, i) => ctx.fillText(text, x, start + i * step));
   ctx.restore();
 }

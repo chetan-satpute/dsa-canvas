@@ -36,6 +36,12 @@ describe('drawSampleScene', () => {
     expect(xs[0] + (xs.at(-1)! + NODE_SIZE.w)).toBe(0);
   });
 
+  it('stacks two pointers on one array cell, the second above the first', () => {
+    const y = (text: string) =>
+      fake.named('fillText').find((c) => c.args[0] === text)!.args[2] as number;
+    expect(y('j')).toBe(y('i') - 17);
+  });
+
   it('labels the list and tree', () => {
     expect(texts).toEqual(
       expect.arrayContaining(['head', 'curr', 'tail', 'root']),
