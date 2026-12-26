@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+
+import { worldToScreen } from './camera';
+import { renderScene } from './renderScene';
+import { createFakeContext } from './testing/fakeContext';
+
+const colors = { background: '#000', grid: '#111', marker: '#f00' };
+
+describe('renderScene', () => {
+  it('draws nothing for a zero-size viewport', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 1 },
+      { width: 0, height: 600, dpr: 2 },
+      colors,
+    );
+    expect(fake.calls).toEqual([]);
+  });
+
+  it('clears the whole viewport with the background in CSS pixels', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 1 },
+      { width: 800, height: 600, dpr: 2 },
+      colors,
+    );
+    expect(fake.named('setTransform')[0].args).toEqual([2, 0, 0, 2, 0, 0]);
+    expect(fake.named('fillRect')[0].args).toEqual([0, 0, 800, 600]);
+    expect(fake.named('set fillStyle')[0].args).toEqual(['#000']);
+  });
+
+  it('maps world coordinates to device pixels through the camera', () => {
+    const fake = createFakeContext();
+    const camera = { x: -123, y: 45, zoom: 1.5 };
+    const dpr = 2;
+    renderScene(fake.ctx, camera, { width: 800, height: 600, dpr }, colors);
+    const [a, , , d, e, f] = fake.named('setTransform').at(-1)!
+      .args as number[];
+    for (const world of [
+      { x: 0, y: 0 },
+      { x: 100, y: -50 },
+    ]) {
+      const screen = worldToScreen(camera, world);
+      expect(a * world.x + e).toBeCloseTo(screen.x * dpr, 10);
+      expect(d * world.y + f).toBeCloseTo(screen.y * dpr, 10);
+    }
+  });
+});

@@ -1,2 +1,14 @@
 @import 'tailwindcss';
 @import './theme.css';
+
+@layer base {
+  /* The canvas owns every gesture: no page scroll, rubber-banding or
+     pull-to-refresh. */
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+}
