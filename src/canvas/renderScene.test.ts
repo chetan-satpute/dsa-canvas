@@ -49,3 +49,32 @@ describe('renderScene', () => {
     }
   });
 });
+
+describe('renderScene selection', () => {
+  it('draws the selection outline after the scenes, at screen-constant width', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 2 },
+      { width: 800, height: 600, dpr: 1 },
+      colors,
+      [],
+      { x: 0, y: 0, w: 100, h: 50 },
+    );
+    expect(fake.named('set strokeStyle').at(-1)!.args[0]).toBe(colors.active);
+    expect(fake.named('set lineWidth').at(-1)!.args[0]).toBeCloseTo(0.75, 10);
+  });
+
+  it('draws no outline without a selection', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 1 },
+      { width: 800, height: 600, dpr: 1 },
+      colors,
+    );
+    expect(fake.named('set strokeStyle').map((c) => c.args[0])).not.toContain(
+      colors.active,
+    );
+  });
+});

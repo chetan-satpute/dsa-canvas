@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { boundaryPoint, center, rectAt } from './geometry';
+import {
+  boundaryPoint,
+  center,
+  containsPoint,
+  rectAt,
+  unionRect,
+} from './geometry';
 
 const node = rectAt({ x: 0, y: 0 }, 96, 48); // 2:1, centered on the origin
 
@@ -93,5 +99,43 @@ describe('boundaryPoint, other shapes and odd input', () => {
     { x: 0, y: -Infinity },
   ])('returns the center for a target that is not finite: %o', (target) => {
     expect(boundaryPoint(node, target, 3)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('containsPoint', () => {
+  const r = { x: 0, y: 0, w: 96, h: 48 };
+
+  it('includes the edges and excludes points outside', () => {
+    expect(containsPoint(r, { x: 0, y: 0 })).toBe(true);
+    expect(containsPoint(r, { x: 96, y: 48 })).toBe(true);
+    expect(containsPoint(r, { x: 97, y: 10 })).toBe(false);
+    expect(containsPoint(r, { x: 10, y: -1 })).toBe(false);
+  });
+
+  it('widens by the slop', () => {
+    expect(containsPoint(r, { x: 100, y: 10 }, 4)).toBe(true);
+    expect(containsPoint(r, { x: 100.5, y: 10 }, 4)).toBe(false);
+  });
+
+  it('is false for NaN', () => {
+    expect(containsPoint(r, { x: NaN, y: 10 })).toBe(false);
+  });
+});
+
+describe('unionRect', () => {
+  it('holds both rects', () => {
+    expect(
+      unionRect({ x: 0, y: 0, w: 10, h: 10 }, { x: -5, y: 20, w: 10, h: 5 }),
+    ).toEqual({
+      x: -5,
+      y: 0,
+      w: 15,
+      h: 25,
+    });
+  });
+
+  it('is the outer rect when one contains the other', () => {
+    const outer = { x: 0, y: 0, w: 100, h: 100 };
+    expect(unionRect(outer, { x: 10, y: 10, w: 5, h: 5 })).toEqual(outer);
   });
 });

@@ -7,7 +7,7 @@ export const LABEL_FONT = font(14);
 /** Distance between stacked labels' baselines. */
 export const LABEL_LINE_HEIGHT = 17;
 /** Space between the node and its nearest label. */
-const GAP = 8;
+export const LABEL_GAP = 8;
 
 /**
  * Labels centered above or below a node, in Ubuntu Mono, one per line. The
@@ -26,7 +26,7 @@ export function drawLabels(
 
   const above = side === 'above';
   const x = node.x + node.w / 2;
-  const start = above ? node.y - GAP : node.y + node.h + GAP;
+  const start = above ? node.y - LABEL_GAP : node.y + node.h + LABEL_GAP;
   const step = above ? -LABEL_LINE_HEIGHT : LABEL_LINE_HEIGHT;
 
   ctx.save();

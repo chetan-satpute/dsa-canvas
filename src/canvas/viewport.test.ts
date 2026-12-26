@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { type Camera, screenToWorld } from './camera';
-import { applyResize, INITIAL_LAYOUT, type Layout, measure } from './viewport';
+import {
+  applyResize,
+  INITIAL_LAYOUT,
+  type Layout,
+  measure,
+  uncoveredCenter,
+} from './viewport';
 
 const centerWorld = (camera: Camera, size: { width: number; height: number }) =>
   screenToWorld(camera, { x: size.width / 2, y: size.height / 2 });
@@ -74,5 +80,95 @@ describe('applyResize', () => {
     const hidden = applyResize(INITIAL_LAYOUT, { width: 0, height: 0 });
     const shown = applyResize(hidden, { width: 800, height: 600 });
     expect(shown.camera).toEqual({ x: -400, y: -300, zoom: 1 });
+  });
+});
+
+describe('uncoveredCenter', () => {
+  const view = { width: 1200, height: 800 };
+
+  it('is the middle of the view without a panel', () => {
+    expect(uncoveredCenter(view, null)).toEqual({ x: 600, y: 400 });
+  });
+
+  it('uses the area right of a left side panel', () => {
+    // A 320-wide island 16 from the left edge: free area 336–1200.
+    expect(uncoveredCenter(view, { x: 16, y: 16, w: 320, h: 768 })).toEqual({
+      x: 768,
+      y: 400,
+    });
+  });
+
+  it('uses the area above a bottom sheet', () => {
+    // A full-width sheet whose top is at 400: free area 0–400.
+    expect(uncoveredCenter(view, { x: 12, y: 400, w: 1176, h: 388 })).toEqual({
+      x: 600,
+      y: 200,
+    });
+  });
+
+  it('treats a collapsed bar at the bottom as a sheet too', () => {
+    expect(uncoveredCenter(view, { x: 12, y: 732, w: 1176, h: 56 })).toEqual({
+      x: 600,
+      y: 366,
+    });
+  });
+
+  it('clamps panels that reach past the view', () => {
+    expect(uncoveredCenter(view, { x: 0, y: -50, w: 1200, h: 900 })).toEqual({
+      x: 600,
+      y: 0,
+    });
+    expect(uncoveredCenter(view, { x: -400, y: 0, w: 300, h: 800 })).toEqual({
+      x: 600,
+      y: 400,
+    });
+  });
+
+  it('is the middle of an empty view whatever the panel', () => {
+    expect(
+      uncoveredCenter({ width: 0, height: 0 }, { x: 0, y: 0, w: 10, h: 10 }),
+    ).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('applyResize focus', () => {
+  it('puts the world origin at a given screen point on the first layout', () => {
+    const { camera } = applyResize(
+      INITIAL_LAYOUT,
+      { width: 1280, height: 800 },
+      { x: 808, y: 400 },
+    );
+    expect(camera).toEqual({ x: -808, y: -400, zoom: 1 });
+  });
+
+  it('only uses the focus for the first layout', () => {
+    const first = applyResize(
+      INITIAL_LAYOUT,
+      { width: 1280, height: 800 },
+      { x: 808, y: 400 },
+    );
+    const resized = applyResize(
+      first,
+      { width: 1280, height: 800 },
+      { x: 0, y: 0 },
+    );
+    expect(resized.camera).toEqual(first.camera);
+  });
+
+  it('centers the origin without a focus, as before', () => {
+    expect(
+      applyResize(INITIAL_LAYOUT, { width: 800, height: 600 }).camera,
+    ).toEqual({ x: -400, y: -300, zoom: 1 });
+  });
+
+  it('ignores a focus that is not finite', () => {
+    expect(
+      applyResize(INITIAL_LAYOUT, { width: 800, height: 600 }, { x: NaN, y: 0 })
+        .camera,
+    ).toEqual({
+      x: -400,
+      y: -300,
+      zoom: 1,
+    });
   });
 });

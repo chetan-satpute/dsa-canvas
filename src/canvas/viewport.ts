@@ -1,4 +1,5 @@
-import type { Camera } from './camera';
+import type { Camera, Point } from './camera';
+import type { Rect } from './style/geometry';
 
 export type Size = { width: number; height: number };
 
@@ -50,14 +51,16 @@ export const INITIAL_LAYOUT: Layout = {
  * A zero size (canvas hidden) is ignored, so showing it again restores the
  * view as it was.
  */
-export function applyResize(layout: Layout, next: Size): Layout {
+export function applyResize(layout: Layout, next: Size, focus?: Point): Layout {
   if (!(next.width > 0 && next.height > 0)) return layout;
   const { camera, size } = layout;
   if (camera === null) {
-    return {
-      camera: { x: -next.width / 2, y: -next.height / 2, zoom: 1 },
-      size: next,
-    };
+    // First layout: the world origin goes at `focus` (e.g. the middle of
+    // what a sidebar leaves visible), or the middle of the view.
+    const usable =
+      focus && Number.isFinite(focus.x) && Number.isFinite(focus.y);
+    const at = usable ? focus : { x: next.width / 2, y: next.height / 2 };
+    return { camera: { x: -at.x, y: -at.y, zoom: 1 }, size: next };
   }
   return {
     camera: {
@@ -67,4 +70,20 @@ export function applyResize(layout: Layout, next: Size): Layout {
     },
     size: next,
   };
+}
+
+/**
+ * The middle of the part of the view a floating panel doesn't cover, so
+ * something placed there is fully visible. A panel spanning most of the
+ * width is a bottom sheet (use the area above it); anything else is a panel
+ * on the left (use the area to its right).
+ */
+export function uncoveredCenter(view: Size, panel: Rect | null): Point {
+  const middle = { x: view.width / 2, y: view.height / 2 };
+  if (!panel || !(view.width > 0) || !(view.height > 0)) return middle;
+  if (panel.w >= view.width * 0.8) {
+    return { x: middle.x, y: Math.min(view.height, Math.max(0, panel.y)) / 2 };
+  }
+  const left = Math.min(view.width, Math.max(0, panel.x + panel.w));
+  return { x: (left + view.width) / 2, y: middle.y };
 }

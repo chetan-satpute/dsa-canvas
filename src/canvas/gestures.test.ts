@@ -216,3 +216,387 @@ describe('attachGestures', () => {
     );
   });
 });
+
+describe('attachGestures: dragging, taps and hover', () => {
+  function setupWith(
+    handlers: {
+      startDrag?: (p: { x: number; y: number }) => boolean;
+    } = {},
+  ) {
+    const listeners = new Map<string, (e: object) => void>();
+    const el = {
+      style: { cursor: '' },
+      clientWidth: 1200,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ left: 10, top: 20 }),
+      setPointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, fn: (e: object) => void) => {
+        listeners.set(type, fn);
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const state = { camera: { x: 0, y: 0, zoom: 1 } };
+    const calls = {
+      startDrag: [] as { x: number; y: number }[],
+      drag: [] as [number, number][],
+      endDrag: 0,
+      tap: [] as { x: number; y: number }[],
+      setCamera: 0,
+    };
+    attachGestures(el as unknown as HTMLElement, {
+      getCamera: () => state.camera,
+      setCamera: (next) => {
+        calls.setCamera++;
+        state.camera = next;
+      },
+      startDrag: (p) => {
+        calls.startDrag.push(p);
+        return handlers.startDrag ? handlers.startDrag(p) : false;
+      },
+      drag: (dx, dy) => calls.drag.push([dx, dy]),
+      endDrag: () => calls.endDrag++,
+      tap: (p) => calls.tap.push(p),
+      cursorAt: (p) => (p.x < 100 ? 'move' : null),
+    });
+    const pointer = (
+      type: string,
+      pointerId: number,
+      clientX: number,
+      clientY: number,
+      extra: object = {},
+    ) =>
+      listeners.get(type)?.({
+        pointerId,
+        clientX,
+        clientY,
+        pointerType: 'touch',
+        button: 0,
+        preventDefault: vi.fn(),
+        ...extra,
+      });
+    return { el, state, calls, pointer };
+  }
+
+  const onItem = () => true;
+
+  it('asks to drag at the press point in element coordinates', () => {
+    const t = setupWith();
+    t.pointer('pointerdown', 1, 110, 120);
+    expect(t.calls.startDrag).toEqual([{ x: 100, y: 100 }]);
+  });
+
+  it('drags instead of panning when the press lands on an item', () => {
+    const t = setupWith({ startDrag: onItem });
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointermove', 1, 130, 110);
+    t.pointer('pointermove', 1, 131, 110);
+    expect(t.calls.drag).toEqual([
+      [20, -10],
+      [1, 0],
+    ]);
+    expect(t.calls.setCamera).toBe(0);
+    t.pointer('pointerup', 1, 131, 110);
+    expect(t.calls.endDrag).toBe(1);
+    expect(t.calls.tap).toEqual([]);
+  });
+
+  it('pans when the press misses every item', () => {
+    const t = setupWith();
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointermove', 1, 130, 120);
+    expect(t.calls.drag).toEqual([]);
+    expect(t.state.camera.x).toBe(-20);
+  });
+
+  it('never asks to drag with the middle or right mouse button', () => {
+    const t = setupWith({ startDrag: onItem });
+    t.pointer('pointerdown', 1, 110, 120, { pointerType: 'mouse', button: 1 });
+    t.pointer('pointermove', 1, 130, 120, { pointerType: 'mouse' });
+    expect(t.calls.startDrag).toEqual([]);
+    expect(t.state.camera.x).toBe(-20); // the middle button pans
+    t.pointer('pointerup', 1, 130, 120, { pointerType: 'mouse' });
+    t.pointer('pointerdown', 2, 110, 120, { pointerType: 'mouse', button: 2 });
+    expect(t.calls.startDrag).toEqual([]);
+  });
+
+  it('asks to drag with the left mouse button and a pen', () => {
+    const t = setupWith();
+    t.pointer('pointerdown', 1, 10, 20, { pointerType: 'mouse', button: 0 });
+    t.pointer('pointerup', 1, 10, 20, { pointerType: 'mouse' });
+    t.pointer('pointerdown', 2, 10, 20, { pointerType: 'pen' });
+    expect(t.calls.startDrag).toHaveLength(2);
+  });
+
+  it('reports a tap in element coordinates for a press that barely moved', () => {
+    const t = setupWith();
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointermove', 1, 111, 121);
+    t.pointer('pointerup', 1, 111, 121);
+    expect(t.calls.tap).toEqual([{ x: 100, y: 100 }]);
+  });
+
+  it('reports no tap after a real pan', () => {
+    const t = setupWith();
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointermove', 1, 160, 120);
+    t.pointer('pointerup', 1, 160, 120);
+    expect(t.calls.tap).toEqual([]);
+  });
+
+  it('ends a drag when a second finger turns it into a pinch', () => {
+    const t = setupWith({ startDrag: onItem });
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointerdown', 2, 210, 120);
+    expect(t.calls.endDrag).toBe(1);
+    t.pointer('pointermove', 2, 310, 120);
+    expect(t.calls.drag).toEqual([]);
+    expect(t.state.camera.zoom).toBeCloseTo(2, 10);
+    t.pointer('pointerup', 2, 310, 120);
+    t.pointer('pointerup', 1, 110, 120);
+    expect(t.calls.endDrag).toBe(1);
+    expect(t.calls.tap).toEqual([]);
+  });
+
+  it('ends a drag on pointercancel', () => {
+    const t = setupWith({ startDrag: onItem });
+    t.pointer('pointerdown', 1, 110, 120);
+    t.pointer('pointermove', 1, 150, 120);
+    t.pointer('pointercancel', 1, 150, 120);
+    expect(t.calls.endDrag).toBe(1);
+  });
+
+  it('shows the hover cursor for a mouse with no button down', () => {
+    const t = setupWith();
+    t.pointer('pointermove', 1, 60, 50, { pointerType: 'mouse' }); // local x 50
+    expect(t.el.style.cursor).toBe('move');
+    t.pointer('pointermove', 1, 310, 50, { pointerType: 'mouse' }); // local x 300
+    expect(t.el.style.cursor).toBe('');
+  });
+
+  it('does not change the cursor on touch hover or while pressed', () => {
+    const t = setupWith();
+    t.pointer('pointermove', 1, 60, 50); // touch: no hover
+    expect(t.el.style.cursor).toBe('');
+    t.pointer('pointerdown', 2, 60, 50, { pointerType: 'mouse', button: 0 });
+    t.pointer('pointermove', 2, 61, 50, { pointerType: 'mouse' });
+    expect(t.el.style.cursor).toBe('grabbing');
+  });
+});
+
+describe('attachGestures: code-review fixes', () => {
+  function setupFix(onItem = false) {
+    const listeners = new Map<string, (e: object) => void>();
+    const el = {
+      style: { cursor: '' },
+      clientWidth: 1200,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      setPointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, fn: (e: object) => void) => {
+        listeners.set(type, fn);
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const calls = { tap: 0, setCamera: 0, drag: 0 };
+    attachGestures(el as unknown as HTMLElement, {
+      getCamera: () => ({ x: 0, y: 0, zoom: 1 }),
+      setCamera: () => calls.setCamera++,
+      startDrag: () => onItem,
+      drag: () => calls.drag++,
+      tap: () => calls.tap++,
+    });
+    const fire = (type: string, props: object) => {
+      const event = {
+        preventDefault: vi.fn(),
+        pointerType: 'touch',
+        button: 0,
+        ...props,
+      };
+      listeners.get(type)?.(event);
+      return event;
+    };
+    return { calls, fire };
+  }
+
+  it.each(['pointercancel', 'lostpointercapture'])(
+    'does not tap when the pointer ends with %s',
+    (type) => {
+      const t = setupFix();
+      t.fire('pointerdown', { pointerId: 1, clientX: 50, clientY: 50 });
+      t.fire(type, { pointerId: 1, clientX: 50, clientY: 50 });
+      expect(t.calls.tap).toBe(0);
+    },
+  );
+
+  it('does not tap for a middle-button click', () => {
+    const t = setupFix();
+    t.fire('pointerdown', {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: 'mouse',
+      button: 1,
+    });
+    t.fire('pointerup', {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: 'mouse',
+      button: 1,
+    });
+    expect(t.calls.tap).toBe(0);
+  });
+
+  it('still taps for a left click', () => {
+    const t = setupFix();
+    t.fire('pointerdown', {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: 'mouse',
+      button: 0,
+    });
+    t.fire('pointerup', {
+      pointerId: 1,
+      clientX: 50,
+      clientY: 50,
+      pointerType: 'mouse',
+      button: 0,
+    });
+    expect(t.calls.tap).toBe(1);
+  });
+
+  it('ignores the wheel while dragging, but still blocks page scroll', () => {
+    const t = setupFix(true);
+    t.fire('pointerdown', { pointerId: 1, clientX: 50, clientY: 50 });
+    const wheel = t.fire('wheel', {
+      deltaX: 0,
+      deltaY: 100,
+      deltaMode: 0,
+      clientX: 50,
+      clientY: 50,
+    });
+    expect(t.calls.setCamera).toBe(0);
+    expect(wheel.preventDefault).toHaveBeenCalled();
+  });
+
+  it('ignores a Safari pinch while dragging', () => {
+    const t = setupFix(true);
+    t.fire('pointerdown', { pointerId: 1, clientX: 50, clientY: 50 });
+    t.fire('gesturestart', {});
+    t.fire('gesturechange', { scale: 2, clientX: 50, clientY: 50 });
+    expect(t.calls.setCamera).toBe(0);
+  });
+
+  it('uses the wheel again once the drag ends', () => {
+    const t = setupFix(true);
+    t.fire('pointerdown', { pointerId: 1, clientX: 50, clientY: 50 });
+    t.fire('pointerup', { pointerId: 1, clientX: 50, clientY: 50 });
+    t.fire('wheel', {
+      deltaX: 0,
+      deltaY: 100,
+      deltaMode: 0,
+      clientX: 50,
+      clientY: 50,
+    });
+    expect(t.calls.setCamera).toBe(1);
+  });
+});
+
+describe('attachGestures: tap slop by input', () => {
+  function setupTap() {
+    const listeners = new Map<string, (e: object) => void>();
+    const el = {
+      style: { cursor: '' },
+      clientWidth: 1200,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      setPointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, fn: (e: object) => void) => {
+        listeners.set(type, fn);
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const taps: unknown[] = [];
+    attachGestures(el as unknown as HTMLElement, {
+      getCamera: () => ({ x: 0, y: 0, zoom: 1 }),
+      setCamera: () => {},
+      tap: (p) => taps.push(p),
+    });
+    const fire = (type: string, x: number, pointerType: string) =>
+      listeners.get(type)?.({
+        pointerId: 1,
+        clientX: x,
+        clientY: 50,
+        pointerType,
+        button: 0,
+        preventDefault: vi.fn(),
+      });
+    return { taps, fire };
+  }
+
+  it('lets a finger stray 8px and still tap', () => {
+    const t = setupTap();
+    t.fire('pointerdown', 50, 'touch');
+    t.fire('pointermove', 58, 'touch');
+    t.fire('pointerup', 58, 'touch');
+    expect(t.taps).toHaveLength(1);
+  });
+
+  it('does not let a mouse stray 8px and still tap', () => {
+    const t = setupTap();
+    t.fire('pointerdown', 50, 'mouse');
+    t.fire('pointermove', 58, 'mouse');
+    t.fire('pointerup', 58, 'mouse');
+    expect(t.taps).toHaveLength(0);
+  });
+});
+
+describe('attachGestures: pointer type for dragging', () => {
+  it('tells startDrag which kind of pointer pressed', () => {
+    const listeners = new Map<string, (e: object) => void>();
+    const el = {
+      style: { cursor: '' },
+      clientWidth: 1200,
+      clientHeight: 800,
+      getBoundingClientRect: () => ({ left: 0, top: 0 }),
+      setPointerCapture: vi.fn(),
+      addEventListener: vi.fn((type: string, fn: (e: object) => void) => {
+        listeners.set(type, fn);
+      }),
+      removeEventListener: vi.fn(),
+    };
+    const seen: string[] = [];
+    attachGestures(el as unknown as HTMLElement, {
+      getCamera: () => ({ x: 0, y: 0, zoom: 1 }),
+      setCamera: () => {},
+      startDrag: (_p, pointerType) => {
+        seen.push(pointerType);
+        return false;
+      },
+    });
+    for (const [id, pointerType] of [
+      [1, 'touch'],
+      [2, 'pen'],
+      [3, 'mouse'],
+    ] as const) {
+      listeners.get('pointerdown')?.({
+        pointerId: id,
+        clientX: 0,
+        clientY: 0,
+        pointerType,
+        button: 0,
+        preventDefault: vi.fn(),
+      });
+      listeners.get('pointerup')?.({
+        pointerId: id,
+        clientX: 0,
+        clientY: 0,
+        pointerType,
+        button: 0,
+        preventDefault: vi.fn(),
+      });
+    }
+    expect(seen).toEqual(['touch', 'pen', 'mouse']);
+  });
+});
