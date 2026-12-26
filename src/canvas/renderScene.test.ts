@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { worldToScreen } from './camera';
 import { renderScene } from './renderScene';
+import { NIGHT_PALETTE } from './style/palette';
 import { createFakeContext } from './testing/fakeContext';
 
-const colors = { background: '#000', grid: '#111', marker: '#f00' };
+const colors = { ...NIGHT_PALETTE, background: '#000' };
 
 describe('renderScene', () => {
   it('draws nothing for a zero-size viewport', () => {

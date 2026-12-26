@@ -11,12 +11,16 @@ export type Dot = { x: number; y: number; alpha: number };
 /**
  * A stand-in for CanvasRenderingContext2D that records every call, so drawing
  * code can be tested in Node. Property assignments are recorded as
- * `set <name>`. Throws once `maxArcs` arcs are drawn, so a runaway loop fails
+ * `set <name>`; `save`/`restore` roll properties back like a real context.
+ * `measureText` gives 8 units per character. Throws once `maxArcs` arcs are drawn, so a runaway loop fails
  * fast instead of hanging the test run.
  */
 export function createFakeContext({ maxArcs = 200_000 } = {}) {
   const calls: Recorded[] = [];
   const props: Record<string | symbol, unknown> = { globalAlpha: 1 };
+  // save()/restore() snapshot and roll back properties, as a real context
+  // does, so tests can check that drawing code doesn't leak state.
+  const saved: Record<string | symbol, unknown>[] = [];
   let arcCount = 0;
 
   const ctx = new Proxy(props, {
@@ -28,9 +32,18 @@ export function createFakeContext({ maxArcs = 200_000 } = {}) {
           args,
           alpha: target.globalAlpha as number,
         });
+        if (name === 'save') saved.push({ ...target });
+        if (name === 'restore' && saved.length > 0) {
+          const snapshot = saved.pop()!;
+          for (const key of Reflect.ownKeys(target)) delete target[key];
+          Object.assign(target, snapshot);
+        }
         if (name === 'arc' && ++arcCount > maxArcs) {
           throw new Error(`more than ${maxArcs} arcs drawn`);
         }
+        // Text is measured as 8 units per character.
+        if (name === 'measureText')
+          return { width: String(args[0]).length * 8 };
       };
     },
     set(target, name, value) {
@@ -52,5 +65,8 @@ export function createFakeContext({ maxArcs = 200_000 } = {}) {
       alpha: c.alpha,
     }));
 
-  return { ctx, calls, named, dots };
+  /** The properties currently set (after any restores). */
+  const state = () => ({ ...props }) as Record<string, unknown>;
+
+  return { ctx, calls, named, dots, state };
 }

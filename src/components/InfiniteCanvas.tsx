@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'react';
 import type { Camera } from '../canvas/camera';
 import { createFrameScheduler } from '../canvas/frameScheduler';
 import { attachGestures } from '../canvas/gestures';
-import { renderScene, type SceneColors } from '../canvas/renderScene';
+import { renderScene } from '../canvas/renderScene';
+import { CANVAS_FONT_FACES, readPalette } from '../canvas/style/palette';
 import {
   applyResize,
   INITIAL_LAYOUT,
@@ -13,17 +14,6 @@ import {
 } from '../canvas/viewport';
 
 const DEFAULT_CAMERA: Camera = { x: 0, y: 0, zoom: 1 };
-
-function readColors(el: Element): SceneColors {
-  const style = getComputedStyle(el);
-  const read = (name: string, fallback: string) =>
-    style.getPropertyValue(name).trim() || fallback;
-  return {
-    background: read('--background', '#0b0d17'),
-    grid: read('--border', '#2a2f45'),
-    marker: read('--primary', '#6c8cff'),
-  };
-}
 
 /**
  * Full-size pannable, zoomable canvas. All state lives in this effect, not in
@@ -42,10 +32,11 @@ export function InfiniteCanvas() {
       { contentRect: { width: 0, height: 0 } },
       devicePixelRatio,
     );
-    const colors = readColors(canvas);
+    const style = getComputedStyle(canvas);
+    const palette = readPalette((name) => style.getPropertyValue(name));
     const camera = () => layout.camera ?? DEFAULT_CAMERA;
 
-    const draw = () => renderScene(ctx, camera(), viewport, colors);
+    const draw = () => renderScene(ctx, camera(), viewport, palette);
     const frames = createFrameScheduler(
       draw,
       (cb) => requestAnimationFrame(cb),
@@ -66,6 +57,14 @@ export function InfiniteCanvas() {
       resize.observe(canvas); // Safari
     }
 
+    // Canvas text doesn't load web fonts by itself: load them, then redraw.
+    let disposed = false;
+    Promise.all(CANVAS_FONT_FACES.map((face) => document.fonts.load(face)))
+      .catch(() => undefined)
+      .then(() => {
+        if (!disposed) frames.request();
+      });
+
     const detach = attachGestures(canvas, {
       getCamera: camera,
       setCamera: (next) => {
@@ -75,6 +74,7 @@ export function InfiniteCanvas() {
     });
 
     return () => {
+      disposed = true;
       detach();
       resize.disconnect();
       frames.cancel();
