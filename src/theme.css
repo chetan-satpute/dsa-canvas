@@ -1,0 +1,1244 @@
+/* =============================================================================
+ * Celestial
+ *
+ * Build components from the semantic roles (bg-primary, text-muted-foreground,
+ * border-border …), not from primitives (bg-sapphire-600): roles change with
+ * the mode, primitives don't.
+ *
+ * Modes: dark ("Night") is the default. data-theme="light" or class="light"
+ * on <html> or any element switches that subtree to light ("Dawn");
+ * data-theme="dark" or class="dark" switches a subtree back.
+ * ========================================================================== */
+
+/* -----------------------------------------------------------------------------
+ * 1. PALETTE
+ * A step has the same lightness in every family (sapphire-600 matches
+ * jade-600), so families can be swapped without changing contrast. Night is
+ * the exception: every step from 100 down is darker, most of all at the dark
+ * end, to leave room for surface levels.
+ * Run `pnpm contrast` after editing a value.
+ * -------------------------------------------------------------------------- */
+
+/* Drop Tailwind's default palette so apps stay on-palette.
+   An app that needs more colors can add them in its own @theme. */
+@theme {
+  --color-*: initial;
+}
+
+/* `static` emits every primitive, used or not, because the preview's palette
+   reads them at runtime. */
+@theme static {
+  --color-white: oklch(1 0 0);
+  --color-black: oklch(0 0 0);
+
+  /* Sky, hair and shadowed drape. 950 matches the portrait's sky. */
+  --color-night-50: oklch(0.972 0.008 288); /* #f5f5fb */
+  --color-night-100: oklch(0.932 0.016 287.4); /* #e7e7f3 */
+  --color-night-200: oklch(0.862 0.028 286.8); /* #d0cfe4 */
+  --color-night-300: oklch(0.76 0.042 286.2); /* #aeaecb */
+  --color-night-400: oklch(0.62 0.056 285.6); /* #8282a7 */
+  --color-night-500: oklch(0.49 0.062 285); /* #5c5c83 */
+  --color-night-600: oklch(0.39 0.06 284.4); /* #414064 */
+  --color-night-700: oklch(0.305 0.054 283.8); /* #2c2b49 */
+  --color-night-800: oklch(0.245 0.046 283.2); /* #1e1d36 */
+  --color-night-900: oklch(0.195 0.036 282.6); /* #131325 */
+  --color-night-950: oklch(0.148 0.026 282); /* #090915 */
+
+  /* Sari, eyes and blue sparkles. */
+  --color-sapphire-50: oklch(0.975 0.012 272); /* #f4f6ff */
+  --color-sapphire-100: oklch(0.942 0.027 271.4); /* #e5ebff */
+  --color-sapphire-200: oklch(0.885 0.056 270.8); /* #cbd8ff */
+  --color-sapphire-300: oklch(0.815 0.092 270.2); /* #abc0ff */
+  --color-sapphire-400: oklch(0.725 0.142 269.6); /* #83a0ff */
+  --color-sapphire-500: oklch(0.64 0.192 269); /* #5e80ff */
+  --color-sapphire-600: oklch(0.555 0.2 268.4); /* #4364e6 */
+  --color-sapphire-700: oklch(0.475 0.184 267.8); /* #314ec2 */
+  --color-sapphire-800: oklch(0.395 0.156 267.2); /* #223b98 */
+  --color-sapphire-900: oklch(0.32 0.128 266.6); /* #152a73 */
+  --color-sapphire-950: oklch(0.245 0.1 266); /* #0a1a4f */
+
+  /* Halo, mandala and moonlit skin. */
+  --color-lavender-50: oklch(0.975 0.011 305); /* #f8f5fd */
+  --color-lavender-100: oklch(0.942 0.025 304.3); /* #efe8fa */
+  --color-lavender-200: oklch(0.885 0.046 303.6); /* #dfd2f2 */
+  --color-lavender-300: oklch(0.815 0.068 302.9); /* #cbb8e8 */
+  --color-lavender-400: oklch(0.725 0.087 302.2); /* #b099d4 */
+  --color-lavender-500: oklch(0.64 0.095 301.5); /* #967ebd */
+  --color-lavender-600: oklch(0.555 0.095 300.8); /* #7c65a2 */
+  --color-lavender-700: oklch(0.475 0.087 300.1); /* #645086 */
+  --color-lavender-800: oklch(0.395 0.074 299.4); /* #4c3d68 */
+  --color-lavender-900: oklch(0.32 0.061 298.7); /* #372b4d */
+  --color-lavender-950: oklch(0.245 0.048 298); /* #231b34 */
+
+  /* Jewelry. Light end yellower, dark end toward bronze. */
+  --color-gold-50: oklch(0.975 0.014 86); /* #fbf6ec */
+  --color-gold-100: oklch(0.942 0.031 84); /* #f6ebd5 */
+  --color-gold-200: oklch(0.885 0.058 82); /* #ecd6af */
+  --color-gold-300: oklch(0.815 0.086 80); /* #e0bd82 */
+  --color-gold-400: oklch(0.725 0.11 78); /* #cc9d50 */
+  --color-gold-500: oklch(0.64 0.12 76); /* #b58127 */
+  --color-gold-600: oklch(0.555 0.118 74); /* #9b6700 */
+  --color-gold-700: oklch(0.475 0.102 72); /* #7f5100 */
+  --color-gold-800: oklch(0.395 0.086 70); /* #633d00 */
+  --color-gold-900: oklch(0.32 0.07 68); /* #4a2b00 */
+  --color-gold-950: oklch(0.245 0.055 66); /* #321a00 */
+
+  /* Bindi, pulled toward red so it reads as danger. */
+  --color-sindoor-50: oklch(0.975 0.013 5); /* #fff3f5 */
+  --color-sindoor-100: oklch(0.942 0.03 5.5); /* #ffe4e9 */
+  --color-sindoor-200: oklch(0.885 0.063 6); /* #ffc8d3 */
+  --color-sindoor-300: oklch(0.815 0.109 6.5); /* #ffa5b7 */
+  --color-sindoor-400: oklch(0.725 0.178 7); /* #ff6f93 */
+  --color-sindoor-500: oklch(0.64 0.2 7.5); /* #e94776 */
+  --color-sindoor-600: oklch(0.555 0.2 8); /* #cb255c */
+  --color-sindoor-700: oklch(0.475 0.184 8.5); /* #a90d47 */
+  --color-sindoor-800: oklch(0.395 0.156 9); /* #850334 */
+  --color-sindoor-900: oklch(0.32 0.128 9.5); /* #630024 */
+  --color-sindoor-950: oklch(0.245 0.098 10); /* #430015 */
+
+  /* Not in the portrait: a cool green beside sapphire, for success. */
+  --color-jade-50: oklch(0.975 0.016 172); /* #edfaf5 */
+  --color-jade-100: oklch(0.942 0.034 172.6); /* #d6f4e9 */
+  --color-jade-200: oklch(0.885 0.062 173.2); /* #afe7d5 */
+  --color-jade-300: oklch(0.815 0.094 173.8); /* #7ed7be */
+  --color-jade-400: oklch(0.725 0.12 174.4); /* #3dbea1 */
+  --color-jade-500: oklch(0.64 0.121 175); /* #00a388 */
+  --color-jade-600: oklch(0.555 0.104 175.6); /* #008670 */
+  --color-jade-700: oklch(0.475 0.089 176.2); /* #006c5a */
+  --color-jade-800: oklch(0.395 0.073 176.8); /* #005345 */
+  --color-jade-900: oklch(0.32 0.059 177.4); /* #003c32 */
+  --color-jade-950: oklch(0.245 0.045 178); /* #002720 */
+
+  /* Not in the portrait: orange, for warning. Kept about 25° of hue away from
+     gold so a warning never reads as decoration. */
+  --color-saffron-50: oklch(0.975 0.016 62); /* #fff5ec */
+  --color-saffron-100: oklch(0.942 0.036 60); /* #ffe7d4 */
+  --color-saffron-200: oklch(0.885 0.074 58); /* #ffceaa */
+  --color-saffron-300: oklch(0.815 0.119 56); /* #fdae74 */
+  --color-saffron-400: oklch(0.725 0.152 54); /* #ee883d */
+  --color-saffron-500: oklch(0.64 0.165 52); /* #d76900 */
+  --color-saffron-600: oklch(0.555 0.147 50); /* #b45300 */
+  --color-saffron-700: oklch(0.475 0.129 48); /* #944000 */
+  --color-saffron-800: oklch(0.395 0.111 46); /* #742e00 */
+  --color-saffron-900: oklch(0.32 0.093 44); /* #571e00 */
+  --color-saffron-950: oklch(0.245 0.074 42); /* #3c1000 */
+}
+
+/* -----------------------------------------------------------------------------
+ * 2. NON-COLOR PRIMITIVES
+ * -------------------------------------------------------------------------- */
+@theme {
+  /* Drop Tailwind's font-sans, font-serif and font-mono, which would render
+     in system fonts. Fonts are not loaded here — see README. */
+  --font-*: initial;
+
+  /* English: Spectral for body, Spectral SC (small caps) for display, Kalam
+     for handwriting. Laila is there for Devanagari glyphs, so Hindi words in
+     English text stay on theme without a lang attribute. */
+  --font-en: 'Spectral', 'Laila', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-en-display: 'Spectral SC', 'Laila', ui-serif, Georgia, serif;
+  --font-en-script: 'Kalam', cursive;
+
+  /* Hindi: Laila for body and display, Kalam for handwriting. */
+  --font-hi: 'Laila', 'Noto Sans Devanagari', sans-serif;
+  --font-hi-display: 'Laila', 'Noto Sans Devanagari', sans-serif;
+  --font-hi-script: 'Kalam', 'Noto Sans Devanagari', cursive;
+
+  /* Sanskrit: has a single weight. */
+  --font-sa: 'Tiro Devanagari Sanskrit', 'Noto Serif Devanagari', serif;
+
+  /* Laila is there for Devanagari, as in font-en. */
+  --font-code:
+    'Ubuntu Mono', ui-monospace, 'SFMono-Regular', 'Laila', monospace;
+
+  --default-font-family: var(--font-en);
+  --default-mono-font-family: var(--font-code);
+
+  /* Only the weights the fonts ship, so nothing gets a synthesized one. */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Body sizes run about 1px larger than Tailwind's because Spectral has a
+     small x-height. Line heights are in the bridge below. */
+  --text-*: initial;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.1875rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+  --text-5xl: 3.25rem;
+  --text-6xl: 4.25rem;
+  --text-7xl: 5.5rem;
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-3xl: 2rem;
+
+  /* Wrap animations in motion-safe: */
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-twinkle: twinkle 4s ease-in-out infinite;
+  --animate-breathe: breathe 8s ease-in-out infinite;
+  --animate-drift: drift 10s ease-in-out infinite;
+  --animate-shimmer: shimmer 6s linear infinite;
+  --animate-skeleton: shimmer 2.5s linear infinite reverse;
+  --animate-indeterminate: indeterminate 1.6s ease-in-out infinite;
+  --animate-trace: trace 2.4s linear infinite;
+  --animate-rise: rise 300ms var(--ease-silk);
+  --animate-spin-slow: spin 90s linear infinite;
+
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.75;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  }
+  @keyframes drift {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+  /* Set --rise to a negative length to drop in from above instead. */
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--rise, 1rem)) scale(0.96);
+    }
+  }
+  /* Runs a dash along an SVG path that has pathLength="100". */
+  @keyframes trace {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+  /* For a bar a third as wide as its track. */
+  @keyframes indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
+  @keyframes shimmer {
+    to {
+      background-position: 200% center;
+    }
+  }
+}
+
+/* -----------------------------------------------------------------------------
+ * 3. SEMANTIC TOKENS
+ * Every pair below meets WCAG AA (4.5:1) for text; `pnpm contrast`
+ * checks them. Border is decorative; input and ring meet 3:1.
+ * -------------------------------------------------------------------------- */
+
+/* Night (default) */
+:root,
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces, lowest to highest: the page, cards on it, then anything that
+     floats (menus, dialogs). Night separates them by lightness, Dawn by shadow.
+     muted, hover, selected, secondary and field are see-through, so they show
+     up on all three. */
+  --background: var(--color-night-950);
+  --foreground: var(--color-night-50);
+  --card: var(--color-night-900);
+  --card-foreground: var(--color-night-50);
+  --popover: var(--color-night-800);
+  --popover-foreground: var(--color-night-50);
+  --muted: color-mix(in oklab, var(--color-night-400) 18%, transparent);
+  --muted-foreground: var(--color-night-300);
+  --hover: color-mix(in oklab, var(--color-night-300) 10%, transparent);
+  --selected: color-mix(in oklab, var(--color-sapphire-400) 15%, transparent);
+  --overlay: color-mix(in oklab, var(--color-black) 60%, transparent);
+  --veil: color-mix(in oklab, var(--color-night-800) 75%, transparent);
+
+  /* No shadows in Night: they'd be invisible on a near-black page, so color
+     alone sets surfaces apart. Not `none`, which is invalid in the list of
+     shadows Tailwind builds. */
+  --elevation-sm: 0 0 #0000;
+  --elevation-md: 0 0 #0000;
+  --elevation-lg: 0 0 #0000;
+
+  /* Actions */
+  --primary: var(--color-sapphire-600);
+  --primary-hover: var(--color-sapphire-700);
+  --primary-foreground: var(--color-white);
+  --secondary: color-mix(in oklab, var(--color-night-400) 30%, transparent);
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--color-night-400) 45%,
+    transparent
+  );
+  --secondary-foreground: var(--color-night-50);
+  --accent: var(--color-gold-400);
+  --accent-hover: var(--color-gold-500);
+  --accent-foreground: var(--color-gold-950);
+  --destructive: var(--color-sindoor-600);
+  --destructive-hover: var(--color-sindoor-700);
+  --destructive-foreground: var(--color-white);
+  --link: var(--color-sapphire-300);
+
+  /* Status — used as text/icon color on surfaces, or as a fill under
+     their -foreground. For a tinted panel use tint-success. */
+  --success: var(--color-jade-400);
+  --success-foreground: var(--color-jade-950);
+  --warning: var(--color-saffron-400);
+  --warning-foreground: var(--color-saffron-950);
+  --info: var(--color-sapphire-400);
+  --info-foreground: var(--color-sapphire-950);
+  --danger: var(--color-sindoor-400);
+  --danger-foreground: var(--color-sindoor-950);
+
+  /* Brand light */
+  --halo: var(--color-lavender-300);
+  --glow: color-mix(in oklab, var(--color-sapphire-400) 35%, transparent);
+  --star: oklch(1 0 0 / 0.85);
+  --star-dim: color-mix(in oklab, var(--color-lavender-300) 55%, transparent);
+  --gilded: linear-gradient(
+    100deg,
+    var(--color-gold-500) 0%,
+    var(--color-gold-200) 28%,
+    var(--color-gold-400) 50%,
+    var(--color-gold-100) 72%,
+    var(--color-gold-500) 100%
+  );
+
+  --twilight: linear-gradient(
+    165deg,
+    color-mix(in oklab, var(--color-sapphire-800) 50%, var(--color-night-800)),
+    var(--color-night-800) 50%,
+    var(--color-night-900)
+  );
+  --horizon:
+    radial-gradient(
+      50% 12% at 50% 100%,
+      color-mix(in oklab, var(--color-gold-500) 12%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      90% 32% at 50% 100%,
+      color-mix(in oklab, var(--color-lavender-500) 14%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      130% 70% at 50% 100%,
+      color-mix(in oklab, var(--color-sapphire-700) 40%, transparent),
+      transparent
+    );
+
+  /* Lines */
+  --border: var(--color-night-700);
+  --input: var(--color-night-400);
+  --field: color-mix(in oklab, var(--color-night-400) 24%, transparent);
+  --track: var(--color-night-500);
+  /* muted-foreground, which a data URL can't read. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23aeaecb' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --ring: var(--color-sapphire-400);
+
+  /* Scrollbar — transparent track so it sits on any surface; the thumb
+     brightens on hover and takes the ring color while dragging. */
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--color-night-600);
+  --scrollbar-thumb-hover: var(--color-night-400);
+  --scrollbar-thumb-active: var(--color-sapphire-400);
+
+  /* Data, in this order: each is easy to tell from the next, color-blind or
+     not, and `pnpm contrast` checks it. They use other steps than the status
+     colors, so a series doesn't read as a status. */
+  --chart-1: var(--color-sapphire-500);
+  --chart-2: var(--color-gold-500);
+  --chart-3: var(--color-sindoor-600);
+  --chart-4: var(--color-jade-500);
+  --chart-5: var(--color-saffron-600);
+}
+
+/* Dawn */
+.light,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --background: var(--color-lavender-50);
+  --foreground: var(--color-sapphire-950);
+  --card: var(--color-white);
+  --card-foreground: var(--color-sapphire-950);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-sapphire-950);
+  --muted: color-mix(in oklab, var(--color-lavender-400) 18%, transparent);
+  --muted-foreground: var(--color-lavender-700);
+  --hover: color-mix(in oklab, var(--color-lavender-600) 8%, transparent);
+  --selected: color-mix(in oklab, var(--color-sapphire-500) 14%, transparent);
+  --overlay: color-mix(in oklab, var(--color-sapphire-950) 45%, transparent);
+  --veil: color-mix(in oklab, var(--color-white) 75%, transparent);
+
+  --shade: color-mix(in oklab, var(--color-sapphire-950) 12%, transparent);
+  --elevation-sm: 0 1px 3px 0 var(--shade);
+  --elevation-md: 0 2px 4px -1px var(--shade), 0 10px 24px -6px var(--shade);
+  --elevation-lg: 0 4px 8px -2px var(--shade), 0 28px 64px -12px var(--shade);
+
+  --primary: var(--color-sapphire-600);
+  --primary-hover: var(--color-sapphire-700);
+  --primary-foreground: var(--color-white);
+  --secondary: color-mix(in oklab, var(--color-lavender-400) 32%, transparent);
+  --secondary-hover: color-mix(
+    in oklab,
+    var(--color-lavender-400) 50%,
+    transparent
+  );
+  --secondary-foreground: var(--color-sapphire-900);
+  --accent: var(--color-gold-300);
+  --accent-hover: var(--color-gold-400);
+  --accent-foreground: var(--color-gold-950);
+  --destructive: var(--color-sindoor-600);
+  --destructive-hover: var(--color-sindoor-700);
+  --destructive-foreground: var(--color-white);
+  --link: var(--color-sapphire-700);
+
+  --success: var(--color-jade-700);
+  --success-foreground: var(--color-white);
+  --warning: var(--color-saffron-700);
+  --warning-foreground: var(--color-white);
+  --info: var(--color-sapphire-700);
+  --info-foreground: var(--color-white);
+  --danger: var(--color-sindoor-700);
+  --danger-foreground: var(--color-white);
+
+  --halo: var(--color-lavender-500);
+  --glow: color-mix(in oklab, var(--color-sapphire-600) 16%, transparent);
+  --star: color-mix(in oklab, var(--color-lavender-600) 40%, transparent);
+  --star-dim: color-mix(in oklab, var(--color-lavender-500) 25%, transparent);
+  --gilded: linear-gradient(
+    100deg,
+    var(--color-gold-800) 0%,
+    var(--color-gold-500) 30%,
+    var(--color-gold-700) 55%,
+    var(--color-gold-600) 80%,
+    var(--color-gold-800) 100%
+  );
+
+  --twilight: linear-gradient(
+    165deg,
+    var(--color-sapphire-100),
+    var(--color-white) 50%,
+    var(--color-lavender-100)
+  );
+  --horizon:
+    radial-gradient(
+      70% 20% at 50% 100%,
+      color-mix(in oklab, var(--color-gold-200) 70%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      100% 40% at 50% 100%,
+      color-mix(in oklab, var(--color-saffron-200) 50%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      130% 75% at 50% 100%,
+      color-mix(in oklab, var(--color-lavender-200) 60%, transparent),
+      transparent
+    );
+
+  --border: var(--color-lavender-200);
+  --input: color-mix(in oklab, var(--color-lavender-600) 90%, transparent);
+  --field: color-mix(in oklab, var(--color-lavender-400) 26%, transparent);
+  --track: var(--color-lavender-500);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23645086' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  --ring: var(--color-sapphire-600);
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: var(--color-lavender-300);
+  --scrollbar-thumb-hover: var(--color-lavender-500);
+  --scrollbar-thumb-active: var(--color-sapphire-600);
+
+  --chart-1: var(--color-sapphire-500);
+  --chart-2: var(--color-gold-500);
+  --chart-3: var(--color-sindoor-600);
+  --chart-4: var(--color-jade-500);
+  --chart-5: var(--color-saffron-600);
+}
+
+/* -----------------------------------------------------------------------------
+ * 4. BRIDGE: semantic tokens -> Tailwind utilities
+ * `inline` makes utilities read var(--primary) where they're used, so a
+ * nested .light subtree gets light values. Opacity modifiers work:
+ * bg-primary/80, border-success/30.
+ * -------------------------------------------------------------------------- */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-overlay: var(--overlay);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-link: var(--link);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+
+  --color-halo: var(--halo);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Inline so that --script-leading is read where the size is used. */
+  --text-xs--line-height: calc(1.5 + var(--script-leading));
+  --text-sm--line-height: calc(1.5 + var(--script-leading));
+  --text-base--line-height: calc(1.6 + var(--script-leading));
+  --text-lg--line-height: calc(1.6 + var(--script-leading));
+  --text-xl--line-height: calc(1.45 + var(--script-leading));
+  --text-2xl--line-height: calc(1.35 + var(--script-leading));
+  --text-3xl--line-height: calc(1.25 + var(--script-leading));
+  --text-4xl--line-height: calc(1.2 + var(--script-leading));
+  --text-5xl--line-height: calc(1.1 + var(--script-leading));
+  --text-6xl--line-height: calc(1.05 + var(--script-leading));
+  --text-7xl--line-height: calc(1 + var(--script-leading));
+
+  /* Button fills, for gradient-*. Only the first half shows at rest; hovering
+     slides to the second. Text must stay readable on every stop. */
+  --gradient-primary: linear-gradient(
+    100deg,
+    var(--color-sapphire-600),
+    color-mix(
+        in oklch,
+        var(--color-sapphire-600) 75%,
+        var(--color-lavender-600)
+      )
+      50%,
+    var(--color-sapphire-700)
+  );
+  --gradient-accent: linear-gradient(
+    100deg,
+    var(--color-gold-500),
+    var(--color-gold-200) 18%,
+    var(--color-gold-300) 30%,
+    var(--color-gold-500) 50%,
+    var(--color-gold-100) 72%,
+    var(--color-gold-400)
+  );
+  --gradient-destructive: linear-gradient(
+    100deg,
+    var(--color-sindoor-600),
+    var(--color-sindoor-700) 50%,
+    var(--color-sindoor-800)
+  );
+  --gradient-secondary: linear-gradient(
+    100deg,
+    var(--secondary),
+    color-mix(in oklab, var(--secondary), var(--selected)) 50%,
+    var(--secondary-hover)
+  );
+  --gradient-outline: linear-gradient(
+    100deg,
+    transparent,
+    var(--hover) 50%,
+    var(--selected)
+  );
+
+  --shadow-*: initial;
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+  --shadow-lg: var(--elevation-lg);
+  --shadow-glow:
+    0 0 0 1px color-mix(in oklab, var(--ring) 35%, transparent),
+    0 0 24px -4px var(--glow);
+  --shadow-glow-gold:
+    0 0 0 1px color-mix(in oklab, var(--accent) 40%, transparent),
+    0 0 22px -6px color-mix(in oklab, var(--accent) 60%, transparent);
+  --shadow-glow-moon: 0 0 40px -8px
+    color-mix(in oklab, var(--halo) 45%, transparent);
+  --shadow-aura:
+    0 24px 80px -24px var(--glow),
+    0 0 0 1px color-mix(in oklab, var(--halo) 12%, transparent);
+  --text-shadow-glow: 0 0 14px color-mix(in oklab, var(--halo) 55%, transparent);
+  --text-shadow-glow-gold: 0 0 12px
+    color-mix(in oklab, var(--accent) 50%, transparent);
+}
+
+/* -----------------------------------------------------------------------------
+ * 5. VARIANTS
+ * Dark is the base, so `dark:` means "not inside light".
+ * Both resolve against any light ancestor, not the nearest themed one, so
+ * `dark:` won't match inside a .dark island nested in .light. Semantic
+ * tokens don't have this limit — prefer them over these variants.
+ * -------------------------------------------------------------------------- */
+@custom-variant light (&:where(.light, .light *, [data-theme="light"], [data-theme="light"] *));
+@custom-variant dark (&:where(:not(.light, .light *, [data-theme="light"], [data-theme="light"] *)));
+
+/* -----------------------------------------------------------------------------
+ * 6. SIGNATURE UTILITIES
+ * -------------------------------------------------------------------------- */
+
+/* Tiled starfield on the background color. */
+@utility bg-starfield {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(1px 1px at 22px 34px, var(--star), transparent),
+    radial-gradient(1px 1px at 130px 86px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 204px 168px, var(--star), transparent),
+    radial-gradient(1px 1px at 64px 214px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 310px 52px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 290px 300px, var(--star), transparent),
+    radial-gradient(1px 1px at 170px 330px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 96px 128px, var(--star), transparent),
+    radial-gradient(1px 1px at 250px 236px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 340px 140px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 12px 300px, var(--star), transparent);
+  background-size: 360px 360px;
+}
+
+/* Indigo and lavender light pooling. Sets background-image, so it can't
+   share an element with bg-starfield — use bg-sky for both. */
+@utility bg-nebula {
+  background-image:
+    radial-gradient(60% 50% at 85% 100%, var(--glow), transparent 70%),
+    radial-gradient(
+      45% 40% at 50% 15%,
+      color-mix(in oklab, var(--halo) 16%, transparent),
+      transparent 70%
+    );
+}
+
+/* Starfield + nebula in one background, for page canvases and heroes.
+   background-size has one entry per layer (2 nebula, then 11 stars); a
+   shorter list would repeat and tile the nebula at star size. */
+@utility bg-sky {
+  background-color: var(--background);
+  background-image:
+    radial-gradient(60% 50% at 85% 100%, var(--glow), transparent 70%),
+    radial-gradient(
+      45% 40% at 50% 15%,
+      color-mix(in oklab, var(--halo) 16%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(1px 1px at 22px 34px, var(--star), transparent),
+    radial-gradient(1px 1px at 130px 86px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 204px 168px, var(--star), transparent),
+    radial-gradient(1px 1px at 64px 214px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 310px 52px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 290px 300px, var(--star), transparent),
+    radial-gradient(1px 1px at 170px 330px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 96px 128px, var(--star), transparent),
+    radial-gradient(1px 1px at 250px 236px, var(--star-dim), transparent),
+    radial-gradient(1.5px 1.5px at 340px 140px, var(--star-dim), transparent),
+    radial-gradient(1px 1px at 12px 300px, var(--star), transparent);
+  background-size:
+    100% 100%,
+    100% 100%,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px,
+    360px 360px;
+}
+
+/* The plain page color with an even grid of dots. */
+@utility bg-dots {
+  background-color: var(--background);
+  background-image: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--muted-foreground) 28%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 24px 24px;
+}
+
+/* Light rising from the bottom edge: moonlit in Night, sunrise in Dawn. */
+@utility bg-horizon {
+  background-color: var(--background);
+  background-image: var(--horizon);
+}
+
+/* A popover color with some depth, for large panels such as sheets. */
+@utility bg-twilight {
+  background-color: var(--popover);
+  background-image: var(--twilight);
+}
+
+/* Glow that fades out inside its box; put it behind an avatar, logo or hero. */
+@utility bg-radiance {
+  background-image: radial-gradient(
+    circle closest-side,
+    color-mix(in oklab, white 30%, transparent) 0%,
+    color-mix(in oklab, var(--halo) 26%, transparent) 30%,
+    color-mix(in oklab, var(--halo) 8%, transparent) 65%,
+    transparent 100%
+  );
+}
+
+/* Gold-leaf text; add motion-safe:animate-shimmer for a slow sheen. */
+@utility text-gilded {
+  background-image: var(--gilded);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* A thin gold outline that follows rounded-* and works on any surface. Drawn
+   on a pseudo-element, masked to a ring, so the element keeps its own
+   background, glass included. */
+@utility frame-gilded {
+  position: relative;
+  border: 1px solid transparent;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--gilded);
+    padding: 1px;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+}
+
+/* gradient-primary, gradient-accent and so on, from the --gradient-* list. */
+@utility gradient-* {
+  background-image: --value(--gradient-*);
+  background-size: 200% 100%;
+  @media (hover: hover) {
+    &:hover:not(:disabled, [aria-disabled='true']) {
+      background-position: right;
+    }
+  }
+  &:active:not(:disabled, [aria-disabled='true']) {
+    background-position: right;
+  }
+}
+
+/* Sinks and shrinks a little while pressed. Includes the color and gradient
+   transitions, so it replaces transition-colors. */
+@utility pressable {
+  transition-property:
+    background-position, color, background-color, border-color, box-shadow,
+    opacity, translate, scale;
+  transition-duration: 500ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--ease-silk);
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled, [aria-disabled='true']) {
+      translate: 0 2px;
+      scale: 0.97;
+    }
+  }
+}
+
+/* The box of a text input, textarea or select, or of a wrapper around an
+   input with an icon beside it. */
+@utility field {
+  border: 1px solid var(--input);
+  background-color: var(--field);
+  font-family: var(--font-code);
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+  /* :open keeps the ring on a select while focus is in its popup. Inside :is()
+     so browsers that don't know it keep the rest of the rule. */
+  &:is(:focus-within, :open) {
+    border-color: var(--ring);
+    outline: 2px solid var(--ring);
+    outline-offset: -1px;
+  }
+  &[aria-invalid='true'],
+  &:has([aria-invalid='true']),
+  &:user-invalid,
+  &:has(:user-invalid) {
+    border-color: var(--danger);
+    outline-color: var(--danger);
+    background-color: color-mix(in oklab, var(--danger) 12%, transparent);
+  }
+  /* Not any :disabled child: a select may hold a disabled option. */
+  &:disabled,
+  &:has(> input:disabled) {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+/* Checkboxes and radios. */
+@utility control {
+  flex-shrink: 0;
+  appearance: none;
+  border: 1px solid var(--input);
+  background: var(--field) center / 100% no-repeat;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+  cursor: pointer;
+  &[type='radio'] {
+    border-radius: 9999px;
+  }
+  &[aria-invalid='true'],
+  &:user-invalid {
+    border-color: var(--danger);
+  }
+  /* :indeterminate also matches radios in a group with nothing chosen. */
+  &:checked,
+  &[type='checkbox']:indeterminate {
+    border-color: var(--primary);
+    background-color: var(--primary);
+  }
+  &[type='checkbox']:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3.5 8.5 3 3 6-7'/%3E%3C/svg%3E");
+  }
+  &[type='checkbox']:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+  }
+  &[type='radio']:checked {
+    background-image: radial-gradient(
+      circle closest-side,
+      var(--primary-foreground) 38%,
+      transparent 46%
+    );
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+  }
+}
+
+/* A checkbox drawn as a macOS-style switch; set only its height. The thumb
+   moves by margin rather than translate so that it can stretch while pressed
+   and still stop at the edge. */
+@utility switch {
+  --thumb: 60%;
+  display: inline-flex;
+  flex-shrink: 0;
+  appearance: none;
+  aspect-ratio: 2;
+  border-radius: 9999px;
+  background-color: var(--track);
+  padding: 2px;
+  cursor: pointer;
+  &::before {
+    content: '';
+    width: var(--thumb);
+    border-radius: inherit;
+    background-color: var(--primary-foreground);
+    box-shadow: 0 1px 3px oklch(0 0 0 / 0.3);
+  }
+  &:checked {
+    background-color: var(--primary);
+    &::before {
+      margin-inline-start: calc(100% - var(--thumb));
+    }
+  }
+  &:active:not(:disabled) {
+    --thumb: 72%;
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: background-color 250ms;
+    &::before {
+      transition:
+        margin 250ms var(--ease-silk),
+        width 250ms var(--ease-silk);
+    }
+  }
+  @media (forced-colors: active) {
+    appearance: auto;
+    &::before {
+      display: none;
+    }
+  }
+}
+
+/* A range input. Set --progress to how full it is, as a percentage. */
+@utility slider {
+  height: 1.25rem;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--primary) var(--progress, 0%),
+      var(--field) 0
+    );
+  }
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: -5px;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background-color: var(--primary);
+  }
+  /* Firefox fills the track by itself. */
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 9999px;
+    background-color: var(--field);
+  }
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: 9999px;
+    background-color: var(--primary);
+  }
+  &::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 9999px;
+    background-color: var(--primary);
+  }
+  /* Forced colors drop the gradient track and the thumb's fill. */
+  @media (forced-colors: active) {
+    appearance: auto;
+    &::-webkit-slider-thumb {
+      appearance: auto;
+    }
+  }
+}
+
+/* Opens and closes a native popover or dialog with a fade and a slide. Set
+   --from to where it slides from, e.g. [--from:100%_0] for a side sheet. */
+@utility reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 200ms,
+      translate 200ms,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+    transition-timing-function: var(--ease-silk);
+    &:not(:popover-open, [open]) {
+      opacity: 0;
+      translate: var(--from);
+    }
+    @starting-style {
+      opacity: 0;
+      translate: var(--from);
+    }
+  }
+}
+
+/* Clearer glass, for a sidebar or other panel that content doesn't scroll
+   behind, so there's no need to hide what's back there. */
+@utility veil-thin {
+  @apply veil;
+  background-color: color-mix(in oklab, var(--popover) 35%, transparent);
+  /* Not `@media not (…: reduce)`: Safari doesn't know the feature, which
+     makes that query false and the glass as thick as veil. */
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--popover);
+  }
+}
+
+/* A soft fill and matching border in any color: tint-success, tint-danger.
+   The fill starts from a fixed lightness because Dawn's status colors are dark,
+   and thinning a dark color out makes it grey. */
+@utility tint-* {
+  border: 1px solid color-mix(in oklab, --value(--color-*) 30%, transparent);
+  background-color: oklch(from --value(--color-*) 0.72 c h / 0.12);
+}
+
+/* A placeholder for content that's loading; set its size and corners. */
+@utility skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 35%,
+      var(--hover) 50%,
+      transparent 65%
+    )
+    0 0 / 200% 100% var(--muted);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: var(--animate-skeleton);
+  }
+}
+
+/* Frosted glass, for navbars, menus and popups. */
+@utility veil {
+  border: 1px solid color-mix(in oklab, var(--halo) 22%, transparent);
+  background-color: var(--veil);
+  backdrop-filter: blur(16px) saturate(1.4);
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--popover);
+    backdrop-filter: none;
+  }
+}
+
+/* -----------------------------------------------------------------------------
+ * 7. BASE
+ * -------------------------------------------------------------------------- */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    --script-leading: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    font-size: var(--text-base);
+  }
+  /* Themed subtrees repaint so a .light island inside dark gets its own
+     canvas and text color. */
+  html,
+  body,
+  .light,
+  .dark,
+  [data-theme] {
+    background-color: var(--background);
+    color: var(--foreground);
+    accent-color: var(--primary);
+  }
+  /* Matches the attribute rather than :lang(), which would also match every
+     descendant and override the font of code and headings inside. */
+  [lang|='en'] {
+    --script-leading: 0;
+    font-family: var(--font-en);
+  }
+  [lang|='hi'],
+  [lang|='mr'] {
+    font-family: var(--font-hi);
+  }
+  [lang|='sa'] {
+    font-family: var(--font-sa);
+  }
+  /* Devanagari's headline and matras need more vertical room than Latin.
+     This loosens every text-* size too. */
+  [lang|='hi'],
+  [lang|='mr'],
+  [lang|='sa'] {
+    --script-leading: 0.2;
+  }
+  /* Not on spans: a phrase marked inside a heading would take body leading
+     and stretch the heading's line. */
+  body,
+  [lang]:not(span) {
+    line-height: calc(1.6 + var(--script-leading));
+  }
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 45%, transparent);
+    color: var(--foreground);
+  }
+  ::placeholder {
+    color: var(--muted-foreground);
+    opacity: 1;
+  }
+  /* Browsers ignore background-color here, so cover theirs with a shadow. Card
+     goes under field because field alone is see-through. */
+  :autofill {
+    box-shadow:
+      inset 0 0 0 100px var(--field),
+      inset 0 0 0 100px var(--card);
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--foreground);
+  }
+
+  select:not([multiple], [size]) {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+    background: var(--select-chevron) right 0.75rem center / 1rem no-repeat;
+  }
+  /* Style the popup like any other menu. Phones keep the system picker, which
+     is easier to use by touch; so do browsers that can't do this yet. */
+  @supports (appearance: base-select) {
+    @media (pointer: fine) {
+      select:not([multiple], [size]),
+      ::picker(select) {
+        appearance: base-select;
+      }
+      select:not([multiple], [size]) {
+        align-items: center;
+      }
+      select::picker-icon {
+        display: none;
+      }
+      ::picker(select) {
+        /* Open downward if it fits, rather than toward the roomier side. */
+        position-try-order: normal;
+        @apply veil;
+        margin-block: 0.5rem;
+        border-radius: var(--radius-lg);
+        color: var(--popover-foreground);
+        padding: 0.25rem;
+        box-shadow: var(--elevation-md);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        ::picker(select) {
+          transition:
+            opacity 200ms,
+            translate 200ms,
+            display 200ms allow-discrete,
+            overlay 200ms allow-discrete;
+          transition-timing-function: var(--ease-silk);
+          @starting-style {
+            opacity: 0;
+            translate: 0 -0.75rem;
+          }
+        }
+        select:not(:open)::picker(select) {
+          opacity: 0;
+          translate: 0 -0.75rem;
+        }
+      }
+      select:not([multiple], [size]) option {
+        border-radius: var(--radius-md);
+        padding: 0.375rem 0.5rem;
+      }
+      select:not([multiple], [size]) option + option {
+        margin-block-start: 0.25rem;
+      }
+      select:not([multiple], [size]) option:is(:hover, :focus-visible) {
+        outline-offset: -2px;
+        background-color: var(--hover);
+      }
+      select:not([multiple], [size]) option:checked {
+        background-color: var(--selected);
+      }
+      select:not([multiple], [size]) option:disabled {
+        background-color: transparent;
+        opacity: 0.5;
+      }
+    }
+  }
+
+  /* The default for reveal. In base so that utilities override it, and set
+     here at all so that a menu in a sheet doesn't inherit the sheet's. */
+  [popover],
+  dialog {
+    --from: 0 -0.75rem;
+  }
+
+  dialog::backdrop {
+    background-color: transparent;
+    transition:
+      background-color 200ms,
+      display 200ms allow-discrete,
+      overlay 200ms allow-discrete;
+  }
+  /* Code highlighted by Shiki, which brings its own colors. */
+  pre.shiki {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+    padding: 1rem 1.25rem;
+    font-size: var(--text-sm);
+    line-height: 1.7;
+    tab-size: 2;
+  }
+
+  dialog:modal::backdrop {
+    background-color: var(--overlay);
+    @starting-style {
+      background-color: transparent;
+    }
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Firefox, and any browser without the WebKit pseudo-elements.
+     Kept behind @supports because in current Chromium, setting
+     scrollbar-color or scrollbar-width disables the ::-webkit-scrollbar
+     rules below (and with them the rounded thumb and hover states). */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+  }
+
+  /* Chromium, Safari */
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    background-clip: content-box;
+    border: 3px solid transparent; /* insets the thumb to a 6px pill */
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  ::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb-active);
+  }
+}
