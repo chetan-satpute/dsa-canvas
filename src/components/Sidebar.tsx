@@ -138,7 +138,7 @@ export function Sidebar({
         >
           <span className="frame-gilded block size-full rounded-[inherit]" />
         </span>
-        {/* Wide: the whole row (chevron and heading) is the toggle.
+        {/* Wide: the whole row (icon and heading) is the toggle.
             Phones: an icon at the end of the bar, beside the actions. */}
         <button
           type="button"
@@ -152,20 +152,21 @@ export function Sidebar({
           }}
           className={`flex shrink-0 pressable cursor-pointer items-center hover:bg-hover ${
             cueing
-              ? // The whole bar or rail. The chevron stays where it sits
+              ? // The whole bar or rail. The icon stays where it sits
                 // otherwise: 24px in from the end of the bar, or from the
                 // rail's top-left corner.
                 'absolute inset-0 z-10 flex-row-reverse justify-between rounded-2xl px-6 wide:flex-col wide:items-start wide:justify-between wide:px-0 wide:py-6 wide:pl-4'
               : 'h-10 gap-2 rounded-lg px-3 wide:min-w-0 wide:flex-1'
           }`}
         >
-          {/* Points the way the sidebar will move: down/up on phones, left/right when wide. */}
+          {/* A window with the panel's strip where the sidebar sits (left
+              when wide, the bottom on phones), filled in while it's open. */}
           <Icon
-            name="chevron"
-            className={`transition-[rotate] ${TRANSITION} ${open ? 'wide:rotate-90' : 'rotate-180 wide:-rotate-90'} ${
-              cueing ? 'wide:ml-2' : ''
-            }`}
+            name="panel-left"
+            filled={open}
+            className={`hidden wide:block ${cueing ? 'wide:ml-2' : ''}`}
           />
+          <Icon name="panel-bottom" filled={open} className="wide:hidden" />
           {cueing ? (
             // Wide: at the foot of the rail, reading upwards like a tab on a
             // left edge, its 32px line centered in the rail.

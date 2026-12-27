@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
   AddStructureButtons,
@@ -12,6 +12,7 @@ import { StructurePanel } from '#components/StructurePanel';
 
 import { programFor } from './algorithms/programs';
 import { uncoveredCenter } from './canvas/viewport';
+import { welcomeLines } from './canvas/welcome';
 import type { Placeable } from './canvas/world';
 import { useMediaQuery, WIDE_QUERY } from './components/useMediaQuery';
 import { type AlgorithmSpec, readyAlgorithms } from './structures/capabilities';
@@ -87,6 +88,7 @@ function App() {
   };
 
   const touch = useMediaQuery('(pointer: coarse)');
+  const welcome = useMemo(() => welcomeLines(touch), [touch]);
   const hint = placing
     ? `${touch ? 'Tap' : 'Click'} the canvas to place ${/^[aeiou]/i.test(placing.name) ? 'an' : 'a'} ${placing.name.toLowerCase()}`
     : null;
@@ -112,6 +114,7 @@ function App() {
         onPlaced={cancel}
         onSelect={select}
         locked={running}
+        welcome={welcome}
       />
       <h1 className="sr-only">DSA Canvas</h1>
       {/* The hint sits at the bottom of the open sidebar, else top centre. */}

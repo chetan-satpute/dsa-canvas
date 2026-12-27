@@ -8,7 +8,6 @@ import {
 import { attachGestures } from '../canvas/gestures';
 import { cursorOnHover, grabOnPress } from '../canvas/pressPolicy';
 import { renderScene } from '../canvas/renderScene';
-import { createSampleStructures } from '../canvas/sampleScene';
 import { type Rect } from '../canvas/style/geometry';
 import { CANVAS_FONT_FACES, readPalette } from '../canvas/style/palette';
 import {
@@ -19,6 +18,11 @@ import {
   type Measured,
   revealRect,
 } from '../canvas/viewport';
+import {
+  WELCOME_FADE_MS,
+  welcomeAlpha,
+  type WelcomeLine,
+} from '../canvas/welcome';
 import { type Placeable, World } from '../canvas/world';
 import type { Scene } from '../structures/scene';
 
@@ -70,6 +74,11 @@ type InfiniteCanvasProps = {
    * runs on it.
    */
   locked?: boolean;
+  /**
+   * Drawn at the world origin while the canvas is empty: faded out when the
+   * first item lands, back in when the last one goes.
+   */
+  welcome?: readonly WelcomeLine[] | null;
 };
 
 export function InfiniteCanvas({
@@ -80,6 +89,7 @@ export function InfiniteCanvas({
   onPlaced,
   onSelect,
   locked = false,
+  welcome = null,
 }: InfiniteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The effect runs once, so it reads the latest props through a ref.
@@ -90,6 +100,7 @@ export function InfiniteCanvas({
     onSelect,
     obscured,
     locked,
+    welcome,
   });
   useEffect(() => {
     props.current = {
@@ -99,6 +110,7 @@ export function InfiniteCanvas({
       onSelect,
       obscured,
       locked,
+      welcome,
     };
   });
   // The effect's world and frame scheduler, for the handle.
@@ -109,6 +121,10 @@ export function InfiniteCanvas({
     setCamera: (next: Camera) => void;
     size: () => { width: number; height: number };
   } | null>(null);
+  // New welcome text (touch and mouse word it differently): redraw.
+  useEffect(() => {
+    live.current?.frames.request();
+  }, [welcome]);
   useImperativeHandle(
     ref,
     () => ({
@@ -161,7 +177,8 @@ export function InfiniteCanvas({
     const style = getComputedStyle(canvas);
     const palette = readPalette((name) => style.getPropertyValue(name));
     const camera = () => layout.camera ?? DEFAULT_CAMERA;
-    const world = new World<Placeable>(createSampleStructures());
+    // Empty at first: the welcome says how to add a structure.
+    const world = new World<Placeable>([]);
     const select = (item: Placeable | null) => {
       if (world.selected === item) return;
       world.select(item);
@@ -180,7 +197,19 @@ export function InfiniteCanvas({
       });
     };
 
-    const draw = () =>
+    // The welcome shows while the world is empty, fading as that changes.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let welcomeShown = true;
+    let welcomeChangedAt = -Infinity;
+    const draw = () => {
+      const now = performance.now();
+      const empty = world.drawOrder().length === 0;
+      if (empty !== welcomeShown) {
+        welcomeShown = empty;
+        welcomeChangedAt = now;
+      }
+      const fade = reducedMotion.matches ? 0 : WELCOME_FADE_MS;
+      const lines = props.current.welcome;
       renderScene(
         ctx,
         camera(),
@@ -188,7 +217,16 @@ export function InfiniteCanvas({
         palette,
         world.layers(),
         world.selectionBounds(),
+        lines
+          ? {
+              lines,
+              alpha: welcomeAlpha(welcomeShown, welcomeChangedAt, now, fade),
+            }
+          : null,
       );
+      // Mid-fade: keep drawing until it's done.
+      if (now - welcomeChangedAt < fade) frames.request();
+    };
     const frames = createFrameScheduler(
       draw,
       (cb) => requestAnimationFrame(cb),

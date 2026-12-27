@@ -4,6 +4,7 @@ import { worldToScreen } from './camera';
 import { FADED_ALPHA, renderScene } from './renderScene';
 import { NIGHT_PALETTE } from './style/palette';
 import { createFakeContext } from './testing/fakeContext';
+import { welcomeLines } from './welcome';
 
 const colors = { ...NIGHT_PALETTE, background: '#000' };
 
@@ -125,5 +126,58 @@ describe('renderScene layers', () => {
     expect(fake.named('set globalAlpha').map((c) => c.args[0])).not.toContain(
       FADED_ALPHA,
     );
+  });
+});
+
+describe('renderScene welcome', () => {
+  const lines = welcomeLines(false);
+  const scene = {
+    nodes: [
+      {
+        id: 'a',
+        center: { x: 0, y: 0 },
+        value: '1',
+        state: 'default' as const,
+        above: [],
+        below: [],
+      },
+    ],
+    edges: [],
+  };
+  const render = (alpha: number) => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 10, y: 20, zoom: 2 },
+      { width: 800, height: 600, dpr: 1 },
+      colors,
+      [{ scene }],
+      null,
+      { lines, alpha },
+    );
+    return fake;
+  };
+
+  it('writes the welcome in world space, beneath the structures', () => {
+    const fake = render(1);
+    const texts = fake.named('fillText').map((c) => c.args[0]);
+    expect(texts.slice(0, lines.length)).toEqual(lines.map((l) => l.text));
+    expect(texts.at(-1)).toBe('1');
+    // After the camera transform, which comes after the screen-space grid.
+    const world = fake.calls.findIndex(
+      (c) => c.name === 'setTransform' && c.args[0] === 2,
+    );
+    const firstText = fake.calls.findIndex((c) => c.name === 'fillText');
+    expect(world).toBeGreaterThan(-1);
+    expect(firstText).toBeGreaterThan(world);
+  });
+
+  it('draws it at its fade opacity, and none of it once faded out', () => {
+    expect(
+      render(0.5)
+        .named('fillText')
+        .filter((c) => c.alpha === 0.5),
+    ).toHaveLength(lines.length);
+    expect(render(0).named('fillText')).toHaveLength(1);
   });
 });
