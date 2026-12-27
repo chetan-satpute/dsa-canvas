@@ -5,6 +5,7 @@ import {
   AddStructurePalette,
 } from '#components/AddStructurePalette';
 import { AlgorithmPage, type DisplayRun } from '#components/AlgorithmPage';
+import { FeedbackIconLink, FeedbackTextLink } from '#components/FeedbackLink';
 import { type CanvasHandle, InfiniteCanvas } from '#components/InfiniteCanvas';
 import { PlacementToast } from '#components/PlacementToast';
 import { Sidebar, type SidebarHandle } from '#components/Sidebar';
@@ -143,12 +144,18 @@ function App() {
         open={open}
         onToggle={() => setOpen((o) => !o)}
         footer={
-          <PlacementToast
-            position="inline"
-            text={open ? hint : null}
-            onCancel={cancel}
-          />
+          <>
+            <PlacementToast
+              position="inline"
+              text={open ? hint : null}
+              onCancel={cancel}
+            />
+            {/* Phones have it in the bar instead. */}
+            <FeedbackTextLink className="hidden wide:flex" />
+          </>
         }
+        // Hidden during a run: Next and Cancel take the bar.
+        barEnd={running ? null : <FeedbackIconLink />}
         actions={
           // Hidden during a run: placing a structure would select it.
           running ? null : (

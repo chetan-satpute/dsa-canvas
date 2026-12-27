@@ -9,6 +9,8 @@ const ICONS = {
   list: 'M1.5 6h4v4h-4zM10.5 6h4v4h-4zM5.5 8h4M8 6.5 9.5 8 8 9.5',
   tree: 'M6 1.5h4v3H6zM1.5 11.5h4v3h-4zM10.5 11.5h4v3h-4zM8 4.5V8M3.5 11.5V8h9v3.5',
   heap: 'M6 1.5h4v3H6zM1.5 6.5h4v2.5h-4zM10.5 6.5h4v2.5h-4zM7 4.5 3.5 6.5M9 4.5l3.5 2M1.5 11.5h13v3h-13zM5.83 11.5v3M10.17 11.5v3',
+  message:
+    'M3.5 2.5h9a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7.5L4.5 14v-2.5h-1a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2Z',
   // A window with the sidebar's strip: down the left (wide screens) or
   // along the bottom (phones).
   'panel-left':

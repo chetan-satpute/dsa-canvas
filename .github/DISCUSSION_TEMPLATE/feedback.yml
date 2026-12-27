@@ -1,0 +1,24 @@
+# The form for new discussions in the Feedback category, which the app's
+# "Send feedback" links open. Kept open: any kind of feedback is welcome,
+# not only problems.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying DSA Canvas! Anything you'd like to share is welcome.
+  - type: textarea
+    id: feedback
+    attributes:
+      label: Your feedback
+      description: Something you liked, something that confused you, an idea, or a structure or algorithm you'd like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: What were you using? (optional)
+      description: The layout differs between phones and bigger screens.
+      options:
+        - Phone
+        - Tablet
+        - Laptop or desktop

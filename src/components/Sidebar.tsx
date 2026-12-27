@@ -46,6 +46,11 @@ type SidebarProps = {
    * Content put there (through a portal) takes the bar's free space.
    */
   barSlot?: Ref<HTMLDivElement>;
+  /**
+   * Phones only: beside the toggle in the bottom bar, open or collapsed
+   * (hidden, like the actions, while a cue takes the bar).
+   */
+  barEnd?: ReactNode;
 };
 
 const toRect = (el: Element | null): Rect | null => {
@@ -78,6 +83,7 @@ export function Sidebar({
   footer,
   cue,
   barSlot,
+  barEnd,
 }: SidebarProps) {
   const panelId = useId();
   const wide = useMediaQuery(WIDE_QUERY);
@@ -184,6 +190,17 @@ export function Sidebar({
           )}
         </button>
         {toggleTip.tooltip}
+        {barEnd && (
+          <div
+            inert={cueing}
+            // Pinned beside the toggle; the free space goes past it.
+            className={`mr-1 ml-auto flex transition-opacity wide:hidden ${TRANSITION} ${
+              cueing ? 'opacity-0' : ''
+            }`}
+          >
+            {barEnd}
+          </div>
+        )}
         <div
           inert={actionsHidden}
           className={`flex gap-1 transition-opacity wide:absolute wide:top-16 wide:left-3 wide:flex-col ${TRANSITION} ${
