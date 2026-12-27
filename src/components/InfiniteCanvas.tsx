@@ -6,7 +6,7 @@ import {
   type FrameScheduler,
 } from '../canvas/frameScheduler';
 import { attachGestures } from '../canvas/gestures';
-import { grabOnPress } from '../canvas/pressPolicy';
+import { cursorOnHover, grabOnPress } from '../canvas/pressPolicy';
 import { renderScene } from '../canvas/renderScene';
 import { createSampleStructures } from '../canvas/sampleScene';
 import { type Rect } from '../canvas/style/geometry';
@@ -274,10 +274,13 @@ export function InfiniteCanvas({
         select(pickAt(screen, false));
         frames.request();
       },
-      cursorAt: (screen) => {
-        if (props.current.placing) return 'crosshair';
-        return pickAt(screen) ? 'move' : null;
-      },
+      cursorAt: (screen) =>
+        cursorOnHover({
+          hit: pickAt(screen),
+          selected: world.selected,
+          placing: props.current.placing !== null,
+          locked: props.current.locked,
+        }),
     });
 
     return () => {

@@ -10,7 +10,7 @@ import {
 } from '../run';
 import { callSignature } from '../shared';
 import { INSERT_HEAD_CODE, insertHeadSteps } from './insertHead';
-import { renderListStep } from './listScene';
+import { LIST_PITCH, renderListStep } from './listScene';
 import type { ListStep } from './listStep';
 import { REMOVE_VALUE_CODE, removeValueSteps } from './removeValue';
 import { REVERSE_CODE, reverseSteps } from './reverse';
@@ -86,6 +86,9 @@ export const LIST_PROGRAMS: Record<string, AlgorithmProgram> = {
         const steps = insertHeadSteps(list.nodes(), value, list.nextNodeId());
         return listRun(list, steps, () => {
           list.insertHead(value);
+          // The run drew the new head one place left of the old one; start
+          // the list there, so no node moves when the run ends.
+          list.origin = { x: list.origin.x - LIST_PITCH, y: list.origin.y };
         });
       }),
   },

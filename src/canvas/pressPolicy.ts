@@ -31,3 +31,15 @@ export function grabOnPress<T>({
   if (pointerType !== 'mouse' && hit !== selected) return null;
   return hit;
 }
+
+/**
+ * The cursor for a mouse hovering over `hit`: it shows what a press there
+ * would do. A crosshair while placing, `move` over what a press would grab
+ * (see grabOnPress), else null for the default (a press pans).
+ */
+export function cursorOnHover<T>(
+  context: Omit<PressContext<T>, 'pointerType'>,
+): string | null {
+  if (context.placing) return 'crosshair';
+  return grabOnPress({ ...context, pointerType: 'mouse' }) ? 'move' : null;
+}

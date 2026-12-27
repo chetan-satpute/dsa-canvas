@@ -3,9 +3,12 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import { reloadOnStructureChange } from './vite/reloadOnStructureChange.ts';
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // First, so a structure change reloads before react tries to hot swap.
+  plugins: [reloadOnStructureChange(), react(), tailwindcss()],
   test: {
     // Until the first test is written, so `pnpm check` still passes.
     passWithNoTests: true,

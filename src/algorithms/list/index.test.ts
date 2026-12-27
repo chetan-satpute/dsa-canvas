@@ -133,6 +133,16 @@ describe('LIST_PROGRAMS', () => {
     expect(ids(list)[0]).toBe(shownId);
   });
 
+  it('insert-head leaves every node where its last step drew it', () => {
+    const list = new LinkedList([1, 2], { origin: { x: 40, y: 80 } });
+    const run = start('insert-head', list, { value: '7' });
+    const shown = toEnd(run).picture().scene.nodes;
+    run.finish();
+    const centers = (nodes: { id: string; center: unknown }[]) =>
+      Object.fromEntries(nodes.map((n) => [n.id, n.center]));
+    expect(centers(list.layout().nodes)).toEqual(centers(shown));
+  });
+
   it('remove-value removes the value on finish', () => {
     const list = new LinkedList([1, 2, 3]);
     const run = start('remove-value', list, { value: '2' });

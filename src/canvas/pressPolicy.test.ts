@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { grabOnPress } from './pressPolicy';
+import { cursorOnHover, grabOnPress } from './pressPolicy';
 
 const a = { name: 'a' };
 const b = { name: 'b' };
@@ -75,5 +75,38 @@ describe('grabOnPress', () => {
         expect(grabOnPress({ ...press, hit: null })).toBeNull();
       },
     );
+  });
+});
+
+describe('cursorOnHover', () => {
+  it('shows move over anything a mouse could grab', () => {
+    expect(cursorOnHover({ hit: a, selected: null, placing: false })).toBe(
+      'move',
+    );
+    expect(cursorOnHover({ hit: a, selected: b, placing: false })).toBe('move');
+  });
+
+  it('shows the default over empty canvas, where a press pans', () => {
+    expect(cursorOnHover({ hit: null, selected: a, placing: false })).toBe(
+      null,
+    );
+  });
+
+  it('shows a crosshair while placing, over anything', () => {
+    expect(cursorOnHover({ hit: a, selected: a, placing: true })).toBe(
+      'crosshair',
+    );
+    expect(cursorOnHover({ hit: null, selected: null, placing: true })).toBe(
+      'crosshair',
+    );
+  });
+
+  it('shows move only over the selected item while locked', () => {
+    expect(
+      cursorOnHover({ hit: a, selected: a, placing: false, locked: true }),
+    ).toBe('move');
+    expect(
+      cursorOnHover({ hit: b, selected: a, placing: false, locked: true }),
+    ).toBe(null);
   });
 });

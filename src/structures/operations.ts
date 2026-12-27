@@ -36,9 +36,12 @@ export class InputError extends Error {
   }
 }
 
-/** A whole number in −999…999, from what was typed in `field`. */
+/**
+ * A whole number in −999…999, from what was typed in `field`. The minus
+ * sign our messages show (U+2212) counts as a minus too.
+ */
 export function parseValue(text: string, field = 'value'): number {
-  const trimmed = text.trim();
+  const trimmed = text.trim().replace(/^\u2212/, '-');
   if (trimmed === '') throw new InputError('Enter a value', field);
   if (!/^[-+]?\d+$/.test(trimmed))
     throw new InputError(`Use a whole number, not “${trimmed}”`, field);
@@ -74,7 +77,8 @@ export function parseValues(text: string, field = 'values'): number[] {
 }
 
 /**
- * `count` different whole numbers from 1 to RANDOM_MAX, in random order.
+ * `count` whole numbers from 1 to RANDOM_MAX, in random order: all
+ * different, until `count` is past RANDOM_MAX and some must repeat.
  * `random` returns numbers in [0, 1), like Math.random.
  */
 export function randomValues(
@@ -88,7 +92,11 @@ export function randomValues(
     const j = i + Math.floor(random() * (pool.length - i));
     [pool[i], pool[j]] = [pool[j], pool[i]];
   }
-  return pool.slice(0, n);
+  const extra = Array.from(
+    { length: Math.max(0, count - RANDOM_MAX) },
+    () => 1 + Math.floor(random() * RANDOM_MAX),
+  );
+  return [...pool.slice(0, n), ...extra];
 }
 
 /**

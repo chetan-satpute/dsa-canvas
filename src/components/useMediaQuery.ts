@@ -9,14 +9,31 @@ import { useSyncExternalStore } from 'react';
  */
 export const WIDE_QUERY = '(min-width: 48rem) and (orientation: landscape)';
 
-/** Whether a CSS media query matches, updated as it changes. */
-export function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
+type Subscribe = (onChange: () => void) => () => void;
+const subscribers = new Map<string, Subscribe>();
+
+/**
+ * Subscribes to changes of `query`: the same function every time for one
+ * query. useSyncExternalStore resubscribes whenever it gets a new function,
+ * which would otherwise mean on every render.
+ */
+export function subscribeTo(query: string): Subscribe {
+  let subscribe = subscribers.get(query);
+  if (!subscribe) {
+    subscribe = (onChange) => {
       const list = window.matchMedia(query);
       list.addEventListener('change', onChange);
       return () => list.removeEventListener('change', onChange);
-    },
+    };
+    subscribers.set(query, subscribe);
+  }
+  return subscribe;
+}
+
+/** Whether a CSS media query matches, updated as it changes. */
+export function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    subscribeTo(query),
     () => window.matchMedia(query).matches,
   );
 }

@@ -39,8 +39,15 @@ describe('parseValue', () => {
     ['-0', 0],
     [String(VALUE_LIMIT), VALUE_LIMIT],
     [String(-VALUE_LIMIT), -VALUE_LIMIT],
+    // The minus sign the range message shows (U+2212), as typed or pasted.
+    ['\u22125', -5],
+    [`\u2212${VALUE_LIMIT}`, -VALUE_LIMIT],
   ])('reads %j as %d', (text, value) => {
     expect(Object.is(parseValue(text), value)).toBe(true);
+  });
+
+  it('reads the minus sign the range message shows in a list too', () => {
+    expect(parseValues('\u22123, 4')).toEqual([-3, 4]);
   });
 
   it.each([
@@ -115,9 +122,19 @@ describe('randomValues', () => {
     expect(randomValues(1, sequence(0.999999))).toEqual([RANDOM_MAX]);
   });
 
-  it('caps the count at the pool size, and never goes negative', () => {
-    expect(randomValues(RANDOM_MAX + 10)).toHaveLength(RANDOM_MAX);
+  it('never goes negative', () => {
     expect(randomValues(-1)).toEqual([]);
+  });
+
+  it('gives as many as asked past the pool size, repeating only then', () => {
+    const values = randomValues(RANDOM_MAX + 10);
+    expect(values).toHaveLength(RANDOM_MAX + 10);
+    expect(new Set(values.slice(0, RANDOM_MAX)).size).toBe(RANDOM_MAX);
+    for (const v of values) {
+      expect(Number.isInteger(v)).toBe(true);
+      expect(v).toBeGreaterThanOrEqual(1);
+      expect(v).toBeLessThanOrEqual(RANDOM_MAX);
+    }
   });
 });
 
@@ -269,6 +286,14 @@ describe('runOperation', () => {
       expect(a.size).toBe(3);
       expect(arrayValues(a)).not.toEqual([1, 2, 3]);
       expect(a.capacity).toBe(5);
+    });
+
+    it('keeps every value of an array grown past the random pool', () => {
+      const a = new ArrayStructure(
+        Array.from({ length: RANDOM_MAX + 21 }, (_, i) => i),
+      );
+      runOperation(a, 'random', {});
+      expect(a.size).toBe(RANDOM_MAX + 21);
     });
   });
 
