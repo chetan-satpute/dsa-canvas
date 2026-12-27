@@ -36,3 +36,11 @@ export const STRUCTURE_CATALOG: readonly CatalogEntry[] = [
     create: (origin) => new BinarySearchTree([8, 3, 10, 1, 6, 14], { origin }),
   },
 ];
+
+/** Which kind of structure `item` is, or null if it isn't one of ours. */
+export function kindOf(item: unknown): StructureKind | null {
+  if (item instanceof ArrayStructure) return 'array';
+  if (item instanceof LinkedList) return 'list';
+  if (item instanceof BinarySearchTree) return 'bst';
+  return null;
+}

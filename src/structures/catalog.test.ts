@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ArrayStructure } from './ArrayStructure';
 import { BinarySearchTree } from './BinarySearchTree';
-import { STRUCTURE_CATALOG } from './catalog';
+import { kindOf, STRUCTURE_CATALOG } from './catalog';
 import { LinkedList } from './LinkedList';
 
 describe('STRUCTURE_CATALOG', () => {
@@ -39,5 +39,21 @@ describe('STRUCTURE_CATALOG', () => {
       expect(entry.name).not.toBe('');
       expect(entry.description).not.toBe('');
     }
+  });
+});
+
+describe('kindOf', () => {
+  it('names each kind of structure', () => {
+    const [array, list, tree] = STRUCTURE_CATALOG.map((e) => e.create());
+    expect([kindOf(array), kindOf(list), kindOf(tree)]).toEqual([
+      'array',
+      'list',
+      'bst',
+    ]);
+  });
+
+  it('is null for anything else', () => {
+    expect(kindOf(null)).toBeNull();
+    expect(kindOf({ origin: { x: 0, y: 0 } })).toBeNull();
   });
 });

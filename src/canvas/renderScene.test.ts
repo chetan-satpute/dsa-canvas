@@ -19,7 +19,7 @@ describe('renderScene', () => {
     expect(fake.calls).toEqual([]);
   });
 
-  it('clears the whole viewport with the background in CSS pixels', () => {
+  it('clears the whole viewport to transparent, in CSS pixels', () => {
     const fake = createFakeContext();
     renderScene(
       fake.ctx,
@@ -28,8 +28,12 @@ describe('renderScene', () => {
       colors,
     );
     expect(fake.named('setTransform')[0].args).toEqual([2, 0, 0, 2, 0, 0]);
-    expect(fake.named('fillRect')[0].args).toEqual([0, 0, 800, 600]);
-    expect(fake.named('set fillStyle')[0].args).toEqual(['#000']);
+    // The page's background shows through.
+    expect(fake.named('clearRect')[0].args).toEqual([0, 0, 800, 600]);
+    expect(fake.named('fillRect')).toEqual([]);
+    expect(fake.named('set fillStyle').map((c) => c.args[0])).not.toContain(
+      '#000',
+    );
   });
 
   it('maps world coordinates to device pixels through the camera', () => {

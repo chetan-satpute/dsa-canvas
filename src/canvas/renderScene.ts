@@ -9,7 +9,7 @@ import { drawSelection } from './style/selection';
 export type Viewport = { width: number; height: number; dpr: number };
 
 /**
- * Draws one frame: background and grid in screen space, then each scene in
+ * Draws one frame: clears to transparent and draws the grid in screen space, then each scene in
  * world space, then the selection outline around `selection` (world units).
  */
 export function renderScene(
@@ -22,8 +22,8 @@ export function renderScene(
 ) {
   if (width <= 0 || height <= 0) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = palette.background;
-  ctx.fillRect(0, 0, width, height);
+  // Transparent: the page's background shows through.
+  ctx.clearRect(0, 0, width, height);
   drawDotGrid(ctx, camera, width, height, palette.border);
 
   // World layer: 1 unit = `zoom` CSS px, origin moved by the camera.

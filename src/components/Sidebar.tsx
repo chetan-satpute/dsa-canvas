@@ -47,10 +47,10 @@ const TRANSITION = 'duration-300 ease-silk motion-reduce:transition-none';
 /**
  * Floating glass over the canvas.
  *
- * - Wide screens: one full-height island on the left, a third of the
- *   window wide. Collapsing animates
- *   its width down to a slim rail with the toggle and the action buttons;
- *   the panel fades out (keeping its width, so text doesn't reflow).
+ * - Wide screens: one full-height island on the left, about a third of
+ *   the window wide (320–440px). Collapsing animates its width down to a
+ *   slim rail with the toggle and the action buttons; the panel fades out
+ *   (keeping its width, so text doesn't reflow).
  * - Phones: two islands, together half the screen height. A bar with the
  *   actions and the toggle stays fixed along the bottom; the panel floats
  *   above it and fades up when opened, down when closed.
@@ -103,9 +103,10 @@ export function Sidebar({
         // Phones: an invisible frame stacking the two islands, bar at the
         // bottom. It passes pointer events through to the canvas.
         'pointer-events-none fixed inset-x-3 bottom-3 z-10 flex flex-col-reverse gap-2',
-        // Wide: the frame is the island, full height with a margin.
+        // Wide: the frame is the island, full height with a margin. It stays
+        // full height as content swaps, so the island never resizes.
         `md:pointer-events-auto md:inset-x-auto md:top-4 md:bottom-4 md:left-4 md:flex-col md:gap-0 md:overflow-hidden md:rounded-2xl md:veil md:shadow-md md:transition-[width] ${TRANSITION}`,
-        open ? 'md:w-[calc(100vw/3)]' : 'md:w-16',
+        open ? 'md:w-[clamp(20rem,100vw/3,27.5rem)]' : 'md:w-16',
       ].join(' ')}
     >
       <header
@@ -163,7 +164,7 @@ export function Sidebar({
           // Wide: plain content inside the island, at a fixed width so it
           // clips (not reflows) while the island narrows. Its width is the
           // open island's minus the 1px border on each side.
-          'md:h-auto md:min-h-0 md:w-[calc(100vw/3-2px)] md:flex-1 md:translate-y-0 md:rounded-none md:border-0 md:bg-transparent md:px-3 md:pt-0 md:shadow-none md:backdrop-filter-none',
+          'md:h-auto md:min-h-0 md:w-[calc(clamp(20rem,100vw/3,27.5rem)-2px)] md:flex-1 md:translate-y-0 md:rounded-none md:border-0 md:bg-transparent md:px-3 md:pt-0 md:shadow-none md:backdrop-filter-none',
         ].join(' ')}
       >
         <div className="min-h-0 flex-1 overflow-y-auto">

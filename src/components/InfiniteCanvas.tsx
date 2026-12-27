@@ -38,18 +38,21 @@ type InfiniteCanvasProps = {
   placing?: (() => Placeable) | null;
   /** Called with the item a tap just placed. */
   onPlaced?: (item: Placeable) => void;
+  /** Called whenever the selection changes (null: nothing selected). */
+  onSelect?: (item: Placeable | null) => void;
 };
 
 export function InfiniteCanvas({
   startFocus,
   placing = null,
   onPlaced,
+  onSelect,
 }: InfiniteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The effect runs once, so it reads the latest props through a ref.
-  const props = useRef({ startFocus, placing, onPlaced });
+  const props = useRef({ startFocus, placing, onPlaced, onSelect });
   useEffect(() => {
-    props.current = { startFocus, placing, onPlaced };
+    props.current = { startFocus, placing, onPlaced, onSelect };
   });
 
   useEffect(() => {
@@ -66,6 +69,11 @@ export function InfiniteCanvas({
     const palette = readPalette((name) => style.getPropertyValue(name));
     const camera = () => layout.camera ?? DEFAULT_CAMERA;
     const world = new World<Placeable>(createSampleStructures());
+    const select = (item: Placeable | null) => {
+      if (world.selected === item) return;
+      world.select(item);
+      props.current.onSelect?.(item);
+    };
     /**
      * The structure at a screen point. With `outline`, the empty space inside
      * the selected structure's outline counts as that structure (a mouse can
@@ -135,7 +143,7 @@ export function InfiniteCanvas({
           placing: props.current.placing !== null,
         });
         if (!hit) return false;
-        world.select(hit);
+        select(hit);
         world.startDrag(hit);
         frames.request();
         return true;
@@ -153,13 +161,13 @@ export function InfiniteCanvas({
         if (create) {
           const item = create();
           world.add(item, screenToWorld(camera(), screen));
-          world.select(item);
+          select(item);
           frames.request();
           placed?.(item);
           return;
         }
         // Only nodes count, so a tap in an outline's empty space deselects.
-        world.select(pickAt(screen, false));
+        select(pickAt(screen, false));
         frames.request();
       },
       cursorAt: (screen) => {
