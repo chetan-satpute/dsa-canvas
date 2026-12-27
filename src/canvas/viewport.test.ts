@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { type Camera, screenToWorld } from './camera';
 import {
   applyResize,
+  clearArea,
   INITIAL_LAYOUT,
   type Layout,
   measure,
+  revealRect,
   uncoveredCenter,
 } from './viewport';
 
@@ -170,5 +172,108 @@ describe('applyResize focus', () => {
       y: -300,
       zoom: 1,
     });
+  });
+});
+
+describe('clearArea', () => {
+  const view = { width: 1000, height: 800 };
+
+  it('is the whole view without a panel', () => {
+    expect(clearArea(view, null)).toEqual({ x: 0, y: 0, w: 1000, h: 800 });
+  });
+
+  it('is right of a side panel', () => {
+    expect(clearArea(view, { x: 16, y: 16, w: 300, h: 768 })).toEqual({
+      x: 316,
+      y: 0,
+      w: 684,
+      h: 800,
+    });
+  });
+
+  it('is above a bottom panel', () => {
+    expect(clearArea(view, { x: 12, y: 400, w: 976, h: 388 })).toEqual({
+      x: 0,
+      y: 0,
+      w: 1000,
+      h: 400,
+    });
+  });
+
+  it('ignores a panel outside the view', () => {
+    expect(clearArea(view, { x: 2000, y: 0, w: 10, h: 10 })).toEqual({
+      x: 0,
+      y: 0,
+      w: 1000,
+      h: 800,
+    });
+  });
+});
+
+describe('revealRect', () => {
+  const view = { width: 1000, height: 800 };
+  const camera = { x: 0, y: 0, zoom: 1 };
+
+  it('leaves the camera alone when the rect is already in view', () => {
+    expect(
+      revealRect(camera, view, null, { x: 100, y: 100, w: 200, h: 100 }),
+    ).toBe(camera);
+  });
+
+  it('pans just enough to bring the rect in, with a margin', () => {
+    const next = revealRect(
+      camera,
+      view,
+      null,
+      { x: 100, y: 900, w: 200, h: 100 },
+      20,
+    );
+    expect(next).toEqual({ x: 0, y: 900 + 100 + 20 - 800, zoom: 1 });
+  });
+
+  it('pans up and left too', () => {
+    const next = revealRect(
+      { x: 500, y: 500, zoom: 1 },
+      view,
+      null,
+      { x: 100, y: 100, w: 10, h: 10 },
+      20,
+    );
+    expect(next).toEqual({ x: 80, y: 80, zoom: 1 });
+  });
+
+  it('keeps the rect out from under the panel', () => {
+    const panel = { x: 0, y: 0, w: 400, h: 800 };
+    const next = revealRect(
+      camera,
+      view,
+      panel,
+      { x: 100, y: 100, w: 100, h: 100 },
+      20,
+    );
+    expect(next.x).toBe(100 - 400 - 20);
+  });
+
+  it('works in world units at any zoom', () => {
+    const next = revealRect(
+      { x: 0, y: 0, zoom: 2 },
+      view,
+      null,
+      { x: 0, y: 450, w: 10, h: 50 },
+      20,
+    );
+    // The rect's bottom (500 world = 1000 screen) must sit 20px above 800.
+    expect(next.y).toBe((1000 + 20 - 800) / 2);
+  });
+
+  it('shows the top-left of a rect too big for the view', () => {
+    const next = revealRect(
+      camera,
+      view,
+      null,
+      { x: 100, y: 2000, w: 5000, h: 5000 },
+      20,
+    );
+    expect(next).toEqual({ x: 80, y: 1980, zoom: 1 });
   });
 });

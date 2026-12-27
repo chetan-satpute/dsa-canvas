@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { worldToScreen } from './camera';
-import { renderScene } from './renderScene';
+import { FADED_ALPHA, renderScene } from './renderScene';
 import { NIGHT_PALETTE } from './style/palette';
 import { createFakeContext } from './testing/fakeContext';
 
@@ -79,6 +79,51 @@ describe('renderScene selection', () => {
     );
     expect(fake.named('set strokeStyle').map((c) => c.args[0])).not.toContain(
       colors.active,
+    );
+  });
+});
+
+describe('renderScene layers', () => {
+  const scene = {
+    nodes: [
+      {
+        id: 'a',
+        center: { x: 0, y: 0 },
+        value: '1',
+        state: 'default' as const,
+        above: [],
+        below: [],
+      },
+    ],
+    edges: [],
+  };
+
+  it('draws a faded layer at reduced opacity, then restores it', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 1 },
+      { width: 800, height: 600, dpr: 1 },
+      colors,
+      [{ scene, faded: true }],
+    );
+    expect(fake.named('set globalAlpha').map((c) => c.args[0])).toContain(
+      FADED_ALPHA,
+    );
+    expect(fake.ctx.globalAlpha).toBe(1);
+  });
+
+  it('draws other layers at full opacity', () => {
+    const fake = createFakeContext();
+    renderScene(
+      fake.ctx,
+      { x: 0, y: 0, zoom: 1 },
+      { width: 800, height: 600, dpr: 1 },
+      colors,
+      [{ scene }],
+    );
+    expect(fake.named('set globalAlpha').map((c) => c.args[0])).not.toContain(
+      FADED_ALPHA,
     );
   });
 });

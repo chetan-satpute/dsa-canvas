@@ -10,9 +10,12 @@ const VARIANTS = {
   /**
    * Only a bottom border, like a blank to fill in: for inputs inside a
    * sentence. On focus the line thickens to 2px in the ring colour, since a
-   * colour change alone on a hairline is easy to miss.
+   * colour change alone on a hairline is easy to miss. The second pixel is an
+   * inset shadow, not a wider border, so the text (and the sentence lined up
+   * on its baseline) doesn't shift. An input marked invalid draws its line
+   * in the danger colour.
    */
-  underline: `border-b border-input bg-transparent px-1 pt-1 transition-colors outline-none focus-visible:border-b-2 focus-visible:border-ring ${TEXT}`,
+  underline: `border-b border-input bg-transparent px-1 pt-1 transition-colors outline-none focus-visible:border-ring focus-visible:shadow-[inset_0_-1px_0_var(--color-ring)] aria-invalid:border-danger aria-invalid:focus-visible:border-danger aria-invalid:focus-visible:shadow-[inset_0_-1px_0_var(--color-danger)] ${TEXT}`,
 };
 
 type InputProps = ComponentProps<'input'> & { variant?: keyof typeof VARIANTS };

@@ -1,6 +1,20 @@
 @import 'tailwindcss';
 @import './theme.css';
 
+/* The sidebar's side-island layout: wide and landscape. Keep in step with
+   WIDE_QUERY in components/useMediaQuery.ts. */
+@custom-variant wide (@media (min-width: 48rem) and (orientation: landscape));
+/* Everything else: the phone layout. */
+@custom-variant narrow (@media not all and (min-width: 48rem) and (orientation: landscape));
+
+/* Scrolls without showing a scrollbar, where space is too tight for one. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   /* The canvas owns every gesture: no page scroll, rubber-banding or
      pull-to-refresh. */

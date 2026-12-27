@@ -3,22 +3,26 @@ import { describe, expect, it } from 'vitest';
 import { ArrayStructure } from './ArrayStructure';
 import { BinarySearchTree } from './BinarySearchTree';
 import { kindOf, STRUCTURE_CATALOG } from './catalog';
+import { Heap } from './Heap';
 import { LinkedList } from './LinkedList';
 
 describe('STRUCTURE_CATALOG', () => {
-  it('lists the array, linked list and tree, in that order, with unique kinds', () => {
+  it('lists the array, linked list, tree and heap, in that order', () => {
     expect(STRUCTURE_CATALOG.map((e) => e.kind)).toEqual([
       'array',
       'list',
       'bst',
+      'heap',
     ]);
   });
 
   it('creates the matching class', () => {
-    const [array, list, tree] = STRUCTURE_CATALOG.map((e) => e.create());
+    const [array, list, tree, heap] = STRUCTURE_CATALOG.map((e) => e.create());
     expect(array).toBeInstanceOf(ArrayStructure);
     expect(list).toBeInstanceOf(LinkedList);
     expect(tree).toBeInstanceOf(BinarySearchTree);
+    expect(heap).toBeInstanceOf(Heap);
+    expect(kindOf(heap)).toBe('heap');
   });
 
   it('creates a fresh structure every time', () => {

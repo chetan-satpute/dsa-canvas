@@ -9,5 +9,8 @@ export default defineConfig({
   test: {
     // Until the first test is written, so `pnpm check` still passes.
     passWithNoTests: true,
+    // Vitest empties CSS imports; let index.css through so a test can read
+    // its `wide:` variant (imported with `?raw`).
+    css: { include: [/index\.css/] },
   },
 });

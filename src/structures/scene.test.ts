@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { LABEL_LINE_HEIGHT } from '../canvas/style/labels';
 import {
+  CAPTION_CHAR_WIDTH,
+  captionRect,
   displayValue,
   labelExtent,
   nodeBounds,
@@ -68,5 +71,40 @@ describe('sceneBounds', () => {
       edges: [],
     });
     expect(b).toEqual({ x: -48, y: -24 - 25, w: 296, h: 48 + 25 + 25 });
+  });
+});
+
+describe('captionRect', () => {
+  it('is one label line tall, centred on its anchor, from its top', () => {
+    const r = captionRect({ text: 'left', at: { x: 100, y: 50 } });
+    expect(r).toEqual({
+      x: 100 - (4 * CAPTION_CHAR_WIDTH) / 2,
+      y: 50,
+      w: 4 * CAPTION_CHAR_WIDTH,
+      h: LABEL_LINE_HEIGHT,
+    });
+  });
+});
+
+describe('sceneBounds with captions', () => {
+  it('takes in captions beyond the nodes', () => {
+    const b = sceneBounds({
+      nodes: [node(0)],
+      edges: [],
+      captions: [{ text: 'a long caption', at: { x: 0, y: 200 } }],
+    })!;
+    const c = captionRect({ text: 'a long caption', at: { x: 0, y: 200 } });
+    expect(b.x).toBe(c.x);
+    expect(b.y + b.h).toBe(c.y + c.h);
+  });
+
+  it('bounds a scene of only captions', () => {
+    expect(
+      sceneBounds({
+        nodes: [],
+        edges: [],
+        captions: [{ text: 'ab', at: { x: 0, y: 0 } }],
+      }),
+    ).toEqual(captionRect({ text: 'ab', at: { x: 0, y: 0 } }));
   });
 });

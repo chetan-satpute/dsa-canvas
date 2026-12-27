@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { NODE_SIZE } from '../canvas/style/nodes';
 import {
   BinarySearchTree,
+  layoutTree,
   TREE_COLUMN_GAP,
   TREE_LEVEL_HEIGHT,
 } from './BinarySearchTree';
@@ -180,5 +181,236 @@ describe('BinarySearchTree edge cases', () => {
     expect([...nodeIds].sort()).toEqual(
       Array.from({ length: t.size }, (_, i) => `node-${i}`).sort(),
     );
+  });
+});
+
+/**
+ * The tree's shape read back from its layout, e.g. `50(30,70(-,80))`: each
+ * node's value, then its left and right subtrees (`-` for none).
+ */
+function shape(t: BinarySearchTree): string {
+  const { nodes, edges } = t.layout();
+  if (!nodes.length) return '';
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const walk = (id: string): string => {
+    const n = byId.get(id)!;
+    const kids = edges.filter((e) => e.from === id).map((e) => byId.get(e.to)!);
+    const left = kids.find((k) => k.center.x < n.center.x);
+    const right = kids.find((k) => k.center.x > n.center.x);
+    if (!left && !right) return n.value!;
+    return `${n.value}(${left ? walk(left.id) : '-'},${right ? walk(right.id) : '-'})`;
+  };
+  return walk(nodes.find((n) => n.above.includes('root'))!.id);
+}
+
+describe('BinarySearchTree operations', () => {
+  const idOf = (t: BinarySearchTree, value: number) =>
+    t.layout().nodes.find((n) => n.value === String(value))!.id;
+
+  describe('insert', () => {
+    it('adds a value where BST order puts it', () => {
+      const t = new BinarySearchTree([50, 30, 70]);
+      expect(t.insert(60)).toBe(true);
+      expect(shape(t)).toBe('50(30,70(60,-))');
+      expect(t.size).toBe(4);
+    });
+
+    it('returns false for a duplicate, changing nothing', () => {
+      const t = new BinarySearchTree([50, 30]);
+      expect(t.insert(30)).toBe(false);
+      expect(t.size).toBe(2);
+      expect(shape(t)).toBe('50(30,-)');
+    });
+
+    it('starts an empty tree', () => {
+      const t = new BinarySearchTree([]);
+      t.insert(5);
+      expect(t.root).toBe(5);
+    });
+  });
+
+  describe('remove', () => {
+    const full = () => new BinarySearchTree([50, 30, 70, 20, 40, 60, 80]);
+
+    it('removes a leaf', () => {
+      const t = full();
+      t.remove(20);
+      expect(shape(t)).toBe('50(30(-,40),70(60,80))');
+    });
+
+    it('lifts the only child (left or right)', () => {
+      const t = new BinarySearchTree([50, 30, 20, 70, 80]);
+      t.remove(30);
+      expect(shape(t)).toBe('50(20,70(-,80))');
+      t.remove(70);
+      expect(shape(t)).toBe('50(20,80)');
+    });
+
+    it('with two children, uses the right child when it is the successor', () => {
+      const t = new BinarySearchTree([50, 30, 70, 80]);
+      t.remove(70);
+      expect(shape(t)).toBe('50(30,80)');
+      const u = full();
+      u.remove(30);
+      expect(shape(u)).toBe('50(40(20,-),70(60,80))');
+    });
+
+    it('with two children, pulls up a deeper successor and keeps its right subtree', () => {
+      const t = new BinarySearchTree([50, 30, 70, 60, 80, 65]);
+      t.remove(50);
+      expect(shape(t)).toBe('60(30,70(65,80))');
+      expect(t.root).toBe(60);
+    });
+
+    it('keeps every remaining value on its own node (same id)', () => {
+      const t = full();
+      const before = [30, 40, 60, 70, 80, 20].map((v) => idOf(t, v));
+      t.remove(50);
+      expect([30, 40, 60, 70, 80, 20].map((v) => idOf(t, v))).toEqual(before);
+    });
+
+    it('keeps metadata on the nodes that stay and drops the removed one', () => {
+      const t = full();
+      t.setState(60, 'active');
+      t.point('p', 50);
+      t.remove(50);
+      expect(t.stateOf(60)).toBe('active');
+      expect(t.layout().nodes.flatMap((n) => n.above)).toEqual(['root']);
+    });
+
+    it('can empty the tree (deleting it is up to the caller)', () => {
+      const t = new BinarySearchTree([1]);
+      t.remove(1);
+      expect(t.size).toBe(0);
+      expect(t.root).toBeNull();
+    });
+
+    it('throws for a missing value, changing nothing', () => {
+      const t = full();
+      expect(() => t.remove(55)).toThrow('55 is not in the tree');
+      expect(t.size).toBe(7);
+    });
+  });
+
+  describe('setValues', () => {
+    it('rebuilds from empty, inserting in the order given', () => {
+      const t = new BinarySearchTree([1, 2, 3]);
+      t.setValues([2, 1, 3]);
+      expect(shape(t)).toBe('2(1,3)');
+      t.setValues([1, 2, 3]);
+      expect(shape(t)).toBe('1(-,2(-,3))');
+    });
+
+    it('skips repeated values', () => {
+      const t = new BinarySearchTree([]);
+      t.setValues([5, 5, 3]);
+      expect(t.size).toBe(2);
+    });
+
+    it('rejects NaN before changing anything', () => {
+      const t = new BinarySearchTree([5]);
+      expect(() => t.setValues([1, NaN])).toThrow(RangeError);
+      expect(shape(t)).toBe('5');
+    });
+
+    it('drops the old pointers', () => {
+      const t = new BinarySearchTree([5]);
+      t.point('p', 5);
+      t.setValues([5]);
+      expect(t.layout().nodes[0].above).toEqual(['root']);
+    });
+  });
+});
+
+describe('BinarySearchTree snapshot', () => {
+  it('lists every node with its children by id, in pre-order', () => {
+    const t = new BinarySearchTree([50, 30, 70, 40]);
+    expect(t.snapshot()).toEqual({
+      rootId: 'node-0',
+      nodes: [
+        { id: 'node-0', value: 50, leftId: 'node-1', rightId: 'node-2' },
+        { id: 'node-1', value: 30, leftId: null, rightId: 'node-3' },
+        { id: 'node-3', value: 40, leftId: null, rightId: null },
+        { id: 'node-2', value: 70, leftId: null, rightId: null },
+      ],
+      nextId: 'node-4',
+    });
+  });
+
+  it('gives the id the next inserted node gets, skipping none', () => {
+    const t = new BinarySearchTree([5, 5, 3]);
+    expect(t.snapshot().nextId).toBe('node-2');
+    t.remove(3);
+    const next = t.snapshot().nextId;
+    t.insert(9);
+    expect(t.snapshot().nodes.find((n) => n.value === 9)!.id).toBe(next);
+  });
+
+  it('is plain data that later changes leave alone', () => {
+    const t = new BinarySearchTree([2, 1, 3]);
+    const before = t.snapshot();
+    const copy = JSON.parse(JSON.stringify(before));
+    t.remove(2);
+    t.insert(7);
+    expect(before).toEqual(copy);
+  });
+
+  it('is empty for an empty tree', () => {
+    expect(new BinarySearchTree([]).snapshot()).toEqual({
+      rootId: null,
+      nodes: [],
+      nextId: 'node-0',
+    });
+  });
+});
+
+describe('layoutTree', () => {
+  const look = () => ({ state: 'default' as const, above: [] });
+
+  it('lays a snapshot out as the tree lays itself out', () => {
+    const t = new BinarySearchTree([50, 30, 70, 20, 40, 60, 80], {
+      origin: { x: 10, y: 20 },
+    });
+    t.point('p', 40);
+    t.setState(70, 'visited');
+    const ids = new Map(t.snapshot().nodes.map((n) => [n.id, n.value]));
+    const scene = layoutTree(t.snapshot(), t.origin, (id, isRoot) => ({
+      state: ids.get(id) === 70 ? 'visited' : 'default',
+      above: [
+        ...(isRoot ? ['root'] : []),
+        ...(ids.get(id) === 40 ? ['p'] : []),
+      ],
+    }));
+    expect(scene).toEqual(t.layout());
+  });
+
+  it('only draws what the root reaches, whatever the node order', () => {
+    const scene = layoutTree(
+      {
+        rootId: 'b',
+        nodes: [
+          { id: 'x', value: 9, leftId: null, rightId: null },
+          { id: 'a', value: 1, leftId: null, rightId: null },
+          { id: 'b', value: 2, leftId: 'a', rightId: null },
+        ],
+      },
+      { x: 0, y: 0 },
+      look,
+    );
+    expect(scene.nodes.map((n) => n.id)).toEqual(['a', 'b']);
+    expect(scene.edges).toEqual([{ from: 'b', to: 'a' }]);
+  });
+
+  it('tells look which node is the root', () => {
+    const roots: string[] = [];
+    layoutTree(
+      new BinarySearchTree([2, 1, 3]).snapshot(),
+      { x: 0, y: 0 },
+      (id, isRoot) => {
+        if (isRoot) roots.push(id);
+        return look();
+      },
+    );
+    expect(roots).toEqual(['node-0']);
   });
 });

@@ -102,3 +102,17 @@ describe('drawScene edge cases', () => {
     expect(fake.state().font).toBeUndefined();
   });
 });
+
+describe('drawScene captions', () => {
+  it('draws each caption centred at its anchor, after the nodes', () => {
+    const fake = createFakeContext();
+    drawScene(
+      fake.ctx,
+      { ...scene, captions: [{ text: 'left', at: { x: 50, y: 90 } }] },
+      p,
+    );
+    const texts = fake.named('fillText');
+    expect(texts.at(-1)!.args.slice(0, 3)).toEqual(['left', 50, 90]);
+    expect(fake.named('save')).toHaveLength(fake.named('restore').length);
+  });
+});

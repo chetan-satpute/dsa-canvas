@@ -336,3 +336,129 @@ describe('World.pick without the outline', () => {
     expect(world.pick({ x: 150, y: 24 }, 0, { outline: false })).toBe(b);
   });
 });
+
+describe('World.remove', () => {
+  it('takes the item out of the world', () => {
+    const { a, b, world } = setup();
+    expect(world.remove(a)).toBe(true);
+    expect(world.drawOrder()).toEqual([b]);
+    expect(world.pick({ x: 10, y: 10 })).toBeNull();
+  });
+
+  it('clears the selection when the selected item goes', () => {
+    const { a, world } = setup();
+    world.select(a);
+    world.remove(a);
+    expect(world.selected).toBeNull();
+    expect(world.selectionBounds()).toBeNull();
+  });
+
+  it('keeps another selection', () => {
+    const { a, b, world } = setup();
+    world.select(b);
+    world.remove(a);
+    expect(world.selected).toBe(b);
+  });
+
+  it('ends a drag of the removed item', () => {
+    const { a, world } = setup();
+    world.startDrag(a);
+    world.remove(a);
+    const before = { ...a.origin };
+    world.dragBy(5, 5);
+    expect(a.origin).toEqual(before);
+  });
+
+  it('returns false for an item not in the world', () => {
+    const { world } = setup();
+    expect(world.remove(new Row('c', 0, 0))).toBe(false);
+  });
+
+  it('lays a re-added item out afresh', () => {
+    const { a, world } = setup();
+    world.sceneOf(a);
+    world.remove(a);
+    world.add(a);
+    const layouts = a.layouts;
+    world.sceneOf(a);
+    expect(a.layouts).toBe(layouts + 1);
+  });
+});
+
+describe('World overrides', () => {
+  const tiny = (name: string): Scene => ({
+    nodes: [
+      {
+        id: name,
+        center: { x: 1000, y: 1000 },
+        value: name,
+        state: 'active',
+        above: [],
+        below: [],
+      },
+    ],
+    edges: [],
+  });
+
+  it('draws, picks and bounds an item by its override', () => {
+    const { a, world } = setup();
+    world.select(a);
+    world.override(a, () => tiny('run'));
+    expect(world.sceneOf(a).nodes[0].id).toBe('run');
+    expect(world.pick({ x: 1000, y: 1000 })).toBe(a);
+    expect(world.pick({ x: 10, y: 10 })).toBeNull();
+    expect(world.selectionBounds()).toEqual(sceneBounds(tiny('run')));
+  });
+
+  it('asks the override again after a move, so it can follow the item', () => {
+    const { a, world } = setup();
+    let calls = 0;
+    world.override(a, () => {
+      calls++;
+      return tiny('run');
+    });
+    world.sceneOf(a);
+    world.sceneOf(a);
+    expect(calls).toBe(1);
+    world.moveBy(a, 5, 5);
+    world.sceneOf(a);
+    expect(calls).toBe(2);
+  });
+
+  it('goes back to the item’s own layout when cleared', () => {
+    const { a, world } = setup();
+    world.override(a, () => tiny('run'));
+    world.sceneOf(a);
+    world.override(a, null);
+    expect(world.sceneOf(a).nodes[0].id).toBe('a-0');
+  });
+
+  it('is dropped with the item', () => {
+    const { a, world } = setup();
+    world.override(a, () => tiny('run'));
+    world.focus(a);
+    world.remove(a);
+    world.add(a);
+    expect(world.sceneOf(a).nodes[0].id).toBe('a-0');
+    expect(world.layers().every((l) => !l.faded)).toBe(true);
+  });
+});
+
+describe('World focus', () => {
+  it('fades every item but the focused one', () => {
+    const { a, world } = setup();
+    world.focus(a);
+    expect(world.layers().map((l) => [l.scene.nodes[0].id, l.faded])).toEqual([
+      ['a-0', false],
+      ['b-0', true],
+    ]);
+    world.focus(null);
+    expect(world.layers().every((l) => !l.faded)).toBe(true);
+  });
+
+  it('lists layers in draw order, matching scenes()', () => {
+    const { b, world } = setup();
+    world.select(b);
+    expect(world.layers().map((l) => l.scene)).toEqual(world.scenes());
+  });
+});

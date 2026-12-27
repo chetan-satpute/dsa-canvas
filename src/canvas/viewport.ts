@@ -87,3 +87,59 @@ export function uncoveredCenter(view: Size, panel: Rect | null): Point {
   const left = Math.min(view.width, Math.max(0, panel.x + panel.w));
   return { x: (left + view.width) / 2, y: middle.y };
 }
+
+/**
+ * The biggest part of the view that `panel` (in screen pixels) leaves
+ * clear: the strip to its left, right, top or bottom, whichever is largest.
+ */
+export function clearArea(view: Size, panel: Rect | null): Rect {
+  const whole = { x: 0, y: 0, w: view.width, h: view.height };
+  if (!panel) return whole;
+  const left = Math.max(0, Math.min(view.width, panel.x));
+  const right = Math.max(0, Math.min(view.width, panel.x + panel.w));
+  const top = Math.max(0, Math.min(view.height, panel.y));
+  const bottom = Math.max(0, Math.min(view.height, panel.y + panel.h));
+  if (left >= right || top >= bottom) return whole;
+  const strips: Rect[] = [
+    { x: 0, y: 0, w: left, h: view.height },
+    { x: right, y: 0, w: view.width - right, h: view.height },
+    { x: 0, y: 0, w: view.width, h: top },
+    { x: 0, y: bottom, w: view.width, h: view.height - bottom },
+  ];
+  return strips.reduce((best, s) => (s.w * s.h > best.w * best.h ? s : best));
+}
+
+/**
+ * The camera panned just enough that world rect `target` sits inside the
+ * area `panel` leaves clear, `margin` pixels in from its edges. A target
+ * too big to fit shows its top-left. Returns `camera` itself when no pan
+ * is needed. Zoom never changes.
+ */
+export function revealRect(
+  camera: Camera,
+  view: Size,
+  panel: Rect | null,
+  target: Rect,
+  margin = 32,
+): Camera {
+  const area = clearArea(view, panel);
+  const z = camera.zoom;
+  const s = {
+    x: (target.x - camera.x) * z,
+    y: (target.y - camera.y) * z,
+    w: target.w * z,
+    h: target.h * z,
+  };
+  // How far (in screen pixels) the target must move along one axis.
+  const shift = (start: number, size: number, from: number, length: number) => {
+    const lo = from + margin;
+    const hi = from + length - margin;
+    if (size > hi - lo || start < lo) return start - lo;
+    if (start + size > hi) return start + size - hi;
+    return 0;
+  };
+  const dx = shift(s.x, s.w, area.x, area.w);
+  const dy = shift(s.y, s.h, area.y, area.h);
+  if (dx === 0 && dy === 0) return camera;
+  return { ...camera, x: camera.x + dx / z, y: camera.y + dy / z };
+}

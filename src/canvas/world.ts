@@ -18,6 +18,10 @@ export class World<T extends Placeable = Placeable> {
   /** What the current drag grabbed; kept apart from the selection. */
   private dragged: T | null = null;
   private readonly cache = new Map<T, Scene>();
+  /** Scenes drawn in place of an item's own layout (an algorithm run). */
+  private readonly overrides = new Map<T, () => Scene>();
+  /** While set, every other item is drawn faded. */
+  private focused: T | null = null;
 
   constructor(items: readonly T[]) {
     this.items = [...items];
@@ -59,6 +63,22 @@ export class World<T extends Placeable = Placeable> {
     }
   }
 
+  /**
+   * Takes `item` out of the world, clearing the selection or drag if it was
+   * that item. Returns false if it wasn't in the world.
+   */
+  remove(item: T): boolean {
+    const index = this.items.indexOf(item);
+    if (index === -1) return false;
+    this.items.splice(index, 1);
+    this.cache.delete(item);
+    this.overrides.delete(item);
+    if (this.focused === item) this.focused = null;
+    if (this.selectedItem === item) this.selectedItem = null;
+    if (this.dragged === item) this.dragged = null;
+    return true;
+  }
+
   /** Items back to front. */
   drawOrder(): T[] {
     return [...this.items];
@@ -67,7 +87,7 @@ export class World<T extends Placeable = Placeable> {
   sceneOf(item: T): Scene {
     let scene = this.cache.get(item);
     if (!scene) {
-      scene = item.layout();
+      scene = (this.overrides.get(item) ?? (() => item.layout()))();
       this.cache.set(item, scene);
     }
     return scene;
@@ -76,6 +96,31 @@ export class World<T extends Placeable = Placeable> {
   /** Scenes in draw order. */
   scenes(): Scene[] {
     return this.drawOrder().map((item) => this.sceneOf(item));
+  }
+
+  /** Scenes in draw order, each saying whether it's drawn faded. */
+  layers(): { scene: Scene; faded: boolean }[] {
+    return this.drawOrder().map((item) => ({
+      scene: this.sceneOf(item),
+      faded: this.focused !== null && item !== this.focused,
+    }));
+  }
+
+  /**
+   * Draws `item` with `render` in place of its own layout, or goes back to
+   * its layout with null. Picking and bounds follow what's drawn. `render`
+   * is asked again whenever the item moves or is invalidated, so it can
+   * read the item's current position.
+   */
+  override(item: T, render: (() => Scene) | null): void {
+    if (render) this.overrides.set(item, render);
+    else this.overrides.delete(item);
+    this.cache.delete(item);
+  }
+
+  /** Fades every item but `item`; null fades nothing. */
+  focus(item: T | null): void {
+    this.focused = item;
   }
 
   /** Forget cached layouts, after an item changed (states, pointers…). */

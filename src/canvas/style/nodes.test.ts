@@ -13,8 +13,14 @@ import {
 import { NIGHT_PALETTE as p } from './palette';
 
 const r = { x: 0, y: 0, w: 96, h: 48 };
-const BANDED: NodeState[] = ['default', 'active', 'visited', 'comparing'];
-const TINTED: NodeState[] = ['active', 'visited', 'comparing'];
+const BANDED: NodeState[] = [
+  'default',
+  'active',
+  'visited',
+  'comparing',
+  'missed',
+];
+const TINTED: NodeState[] = ['active', 'visited', 'comparing', 'missed'];
 
 function draw(state: NodeState, value?: string | null, rect = r) {
   // Only a missing argument means '42': an explicit undefined stays undefined.
@@ -38,6 +44,10 @@ describe('stateColor', () => {
     expect(stateColor('visited', p, 'idle')).toBe(p.visited);
     expect(stateColor('comparing', p, 'idle')).toBe(p.comparing);
     expect(stateColor('removed', p, 'idle')).toBe(p.removed);
+  });
+
+  it('colours a missed node (a search that found nothing) red, like removed', () => {
+    expect(stateColor('missed', p, 'idle')).toBe(p.removed);
   });
 
   it('gives the idle color for default, empty and unknown states', () => {

@@ -9,6 +9,7 @@ const ICON: Record<StructureKind, IconName> = {
   array: 'array',
   list: 'list',
   bst: 'tree',
+  heap: 'heap',
 };
 
 type PickProps = {

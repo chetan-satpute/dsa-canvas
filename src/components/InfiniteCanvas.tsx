@@ -1,11 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { type Ref, useEffect, useImperativeHandle, useRef } from 'react';
 
 import { type Camera, type Point, screenToWorld } from '../canvas/camera';
-import { createFrameScheduler } from '../canvas/frameScheduler';
+import {
+  createFrameScheduler,
+  type FrameScheduler,
+} from '../canvas/frameScheduler';
 import { attachGestures } from '../canvas/gestures';
 import { grabOnPress } from '../canvas/pressPolicy';
 import { renderScene } from '../canvas/renderScene';
 import { createSampleStructures } from '../canvas/sampleScene';
+import { type Rect } from '../canvas/style/geometry';
 import { CANVAS_FONT_FACES, readPalette } from '../canvas/style/palette';
 import {
   applyResize,
@@ -13,8 +17,25 @@ import {
   type Layout,
   measure,
   type Measured,
+  revealRect,
 } from '../canvas/viewport';
 import { type Placeable, World } from '../canvas/world';
+import type { Scene } from '../structures/scene';
+
+/** What the rest of the app can ask of the canvas. */
+export type CanvasHandle = {
+  /** Redraws `item` after it changed (its layout is redone). */
+  update: (item: Placeable) => void;
+  /** Takes `item` off the canvas, deselecting it if it was selected. */
+  remove: (item: Placeable) => void;
+  /**
+   * Draws `item` with `render` in place of its own layout, fading
+   * everything else, as an algorithm runs on it; null goes back to normal.
+   */
+  showRun: (item: Placeable, render: (() => Scene) | null) => void;
+  /** Pans, only if needed, so world rect `rect` is in view. */
+  reveal: (rect: Rect) => void;
+};
 
 const DEFAULT_CAMERA: Camera = { x: 0, y: 0, zoom: 1 };
 /** How close (screen px) a press must be to a structure to grab it. */
@@ -25,6 +46,9 @@ const PICK_SLOP = 6;
  * React, so gestures never re-render; the logic is in src/canvas/.
  */
 type InfiniteCanvasProps = {
+  ref?: Ref<CanvasHandle>;
+  /** The part of the canvas (screen pixels) covered by other UI. */
+  obscured?: () => Rect | null;
   /**
    * Where (in screen pixels) the world origin should start, given the
    * canvas size: e.g. the middle of what a sidebar leaves visible. Read once,
@@ -40,20 +64,89 @@ type InfiniteCanvasProps = {
   onPlaced?: (item: Placeable) => void;
   /** Called whenever the selection changes (null: nothing selected). */
   onSelect?: (item: Placeable | null) => void;
+  /**
+   * The selection can't change: taps do nothing, and only the selected
+   * structure can be dragged (everything else pans). Set while an algorithm
+   * runs on it.
+   */
+  locked?: boolean;
 };
 
 export function InfiniteCanvas({
+  ref,
+  obscured,
   startFocus,
   placing = null,
   onPlaced,
   onSelect,
+  locked = false,
 }: InfiniteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // The effect runs once, so it reads the latest props through a ref.
-  const props = useRef({ startFocus, placing, onPlaced, onSelect });
-  useEffect(() => {
-    props.current = { startFocus, placing, onPlaced, onSelect };
+  const props = useRef({
+    startFocus,
+    placing,
+    onPlaced,
+    onSelect,
+    obscured,
+    locked,
   });
+  useEffect(() => {
+    props.current = {
+      startFocus,
+      placing,
+      onPlaced,
+      onSelect,
+      obscured,
+      locked,
+    };
+  });
+  // The effect's world and frame scheduler, for the handle.
+  const live = useRef<{
+    world: World<Placeable>;
+    frames: FrameScheduler;
+    camera: () => Camera;
+    setCamera: (next: Camera) => void;
+    size: () => { width: number; height: number };
+  } | null>(null);
+  useImperativeHandle(
+    ref,
+    () => ({
+      update: (item) => {
+        if (!live.current) return;
+        live.current.world.invalidate(item);
+        live.current.frames.request();
+      },
+      remove: (item) => {
+        if (!live.current) return;
+        const { world, frames } = live.current;
+        const wasSelected = world.selected === item;
+        world.remove(item);
+        if (wasSelected) props.current.onSelect?.(null);
+        frames.request();
+      },
+      showRun: (item, render) => {
+        if (!live.current) return;
+        const { world, frames } = live.current;
+        world.override(item, render);
+        world.focus(render ? item : null);
+        frames.request();
+      },
+      reveal: (rect) => {
+        if (!live.current) return;
+        const { camera, setCamera, size } = live.current;
+        const current = camera();
+        const next = revealRect(
+          current,
+          size(),
+          props.current.obscured?.() ?? null,
+          rect,
+        );
+        if (next !== current) setCamera(next);
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -93,7 +186,7 @@ export function InfiniteCanvas({
         camera(),
         viewport,
         palette,
-        world.scenes(),
+        world.layers(),
         world.selectionBounds(),
       );
     const frames = createFrameScheduler(
@@ -101,6 +194,18 @@ export function InfiniteCanvas({
       (cb) => requestAnimationFrame(cb),
       (id) => cancelAnimationFrame(id),
     );
+
+    const setCamera = (next: Camera) => {
+      layout = { ...layout, camera: next };
+      frames.request();
+    };
+    live.current = {
+      world,
+      frames,
+      camera,
+      setCamera,
+      size: () => viewport,
+    };
 
     const resize = new ResizeObserver(([entry]) => {
       viewport = measure(entry, devicePixelRatio);
@@ -129,10 +234,7 @@ export function InfiniteCanvas({
 
     const detach = attachGestures(canvas, {
       getCamera: camera,
-      setCamera: (next) => {
-        layout = { ...layout, camera: next };
-        frames.request();
-      },
+      setCamera,
       // What a press grabs is decided by grabOnPress (mouse: anything;
       // touch and pen: only the selection; placing: nothing). The rest pan.
       startDrag: (screen, pointerType) => {
@@ -141,6 +243,7 @@ export function InfiniteCanvas({
           selected: world.selected,
           pointerType,
           placing: props.current.placing !== null,
+          locked: props.current.locked,
         });
         if (!hit) return false;
         select(hit);
@@ -157,6 +260,7 @@ export function InfiniteCanvas({
       // A tap places what's being placed; otherwise it selects what's
       // there, and a tap on empty canvas clears the selection.
       tap: (screen) => {
+        if (props.current.locked) return;
         const { placing: create, onPlaced: placed } = props.current;
         if (create) {
           const item = create();
@@ -177,6 +281,7 @@ export function InfiniteCanvas({
     });
 
     return () => {
+      live.current = null;
       disposed = true;
       detach();
       resize.disconnect();

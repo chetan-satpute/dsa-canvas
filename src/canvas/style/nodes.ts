@@ -4,10 +4,18 @@ import { font, type Palette } from './palette';
 
 /**
  * `empty` is an unused slot (an array's spare capacity): drawn exactly like a
- * removed node, in the default colour instead of the removed one.
+ * removed node, in the default colour instead of the removed one. `missed`
+ * marks every node of a search that found nothing: drawn like visited, in
+ * the removed colour.
  */
 export type NodeState =
-  'default' | 'active' | 'visited' | 'comparing' | 'removed' | 'empty';
+  | 'default'
+  | 'active'
+  | 'visited'
+  | 'comparing'
+  | 'missed'
+  | 'removed'
+  | 'empty';
 
 /** Nodes are 2:1 rounded rects. */
 export const NODE_SIZE = { w: 96, h: 48 };
@@ -38,13 +46,14 @@ export function stateColor(state: NodeState, p: Palette, idle: string): string {
     case 'comparing':
       return p.comparing;
     case 'removed':
+    case 'missed':
       return p.removed;
     default:
       return idle;
   }
 }
 
-const TINTED = new Set<NodeState>(['active', 'visited', 'comparing']);
+const TINTED = new Set<NodeState>(['active', 'visited', 'comparing', 'missed']);
 const UNBANDED = new Set<NodeState>(['removed', 'empty']);
 
 /**

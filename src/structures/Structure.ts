@@ -43,6 +43,9 @@ export abstract class Structure<Target> {
     this.origin = { ...origin };
   }
 
+  /** How many nodes hold values (an array's spare slots don't count). */
+  abstract get size(): number;
+
   /** The id of the node at `target`; throws a RangeError if there is none. */
   protected abstract idOf(target: Target): string;
 
@@ -86,6 +89,13 @@ export abstract class Structure<Target> {
   /** Removes pointer `name`; returns whether it existed. */
   unpoint(name: string): boolean {
     return this.pointers.delete(name);
+  }
+
+  /** Drops the state and pointers of a node that no longer exists. */
+  protected forget(id: string): void {
+    this.states.delete(id);
+    for (const [name, target] of this.pointers)
+      if (target === id) this.pointers.delete(name);
   }
 
   protected stateById(id: string): NodeState {

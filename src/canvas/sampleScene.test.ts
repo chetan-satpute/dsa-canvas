@@ -36,16 +36,20 @@ describe('createSampleStructures', () => {
     expect(xs[0] + (xs.at(-1)! + NODE_SIZE.w)).toBe(0);
   });
 
-  it('stacks two pointers on one array cell, the second above the first', () => {
-    const y = (text: string) =>
-      fake.named('fillText').find((c) => c.args[0] === text)!.args[2] as number;
-    expect(y('j')).toBe(y('i') - 17);
+  it('shows plain structures: no visualisation states or pointers', () => {
+    for (const s of createSampleStructures()) {
+      for (const node of s.layout().nodes) {
+        expect(['default', 'empty']).toContain(node.state);
+        expect(node.below.every((l) => /^\d+$/.test(l))).toBe(true);
+      }
+    }
   });
 
-  it('labels the list and tree', () => {
-    expect(texts).toEqual(
-      expect.arrayContaining(['head', 'curr', 'tail', 'root', 'size']),
-    );
+  it('labels only the built-in list and tree positions', () => {
+    const labels = createSampleStructures()
+      .flatMap((s) => s.layout().nodes)
+      .flatMap((n) => n.above);
+    expect(labels.sort()).toEqual(['head', 'root', 'tail']);
   });
 
   it('leaves the context as it found it', () => {

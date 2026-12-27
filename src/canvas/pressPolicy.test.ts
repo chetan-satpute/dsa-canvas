@@ -59,4 +59,21 @@ describe('grabOnPress', () => {
       grabOnPress({ hit: a, selected: a, pointerType: 'touch', placing: true }),
     ).toBeNull();
   });
+
+  describe('while the selection is locked (an algorithm is running)', () => {
+    it.each(['mouse', 'touch', 'pen'])(
+      'lets a %s grab only the selected item',
+      (pointerType) => {
+        const press = {
+          selected: a,
+          pointerType,
+          placing: false,
+          locked: true,
+        };
+        expect(grabOnPress({ ...press, hit: a })).toBe(a);
+        expect(grabOnPress({ ...press, hit: b })).toBeNull();
+        expect(grabOnPress({ ...press, hit: null })).toBeNull();
+      },
+    );
+  });
 });

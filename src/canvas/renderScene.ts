@@ -8,16 +8,23 @@ import { drawSelection } from './style/selection';
 
 export type Viewport = { width: number; height: number; dpr: number };
 
+/** A scene to draw, and whether it's faded behind the one in focus. */
+export type Layer = { scene: Scene; faded?: boolean };
+
+/** Opacity of a faded layer. */
+export const FADED_ALPHA = 0.3;
+
 /**
- * Draws one frame: clears to transparent and draws the grid in screen space, then each scene in
- * world space, then the selection outline around `selection` (world units).
+ * Draws one frame: clears to transparent and draws the grid in screen space, then each layer's
+ * scene in world space (faded ones at FADED_ALPHA), then the selection outline around
+ * `selection` (world units).
  */
 export function renderScene(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   { width, height, dpr }: Viewport,
   palette: Palette,
-  scenes: readonly Scene[] = [],
+  layers: readonly Layer[] = [],
   selection: Rect | null = null,
 ) {
   if (width <= 0 || height <= 0) return;
@@ -29,6 +36,15 @@ export function renderScene(
   // World layer: 1 unit = `zoom` CSS px, origin moved by the camera.
   const s = dpr * camera.zoom;
   ctx.setTransform(s, 0, 0, s, -camera.x * s, -camera.y * s);
-  for (const scene of scenes) drawScene(ctx, scene, palette);
+  for (const { scene, faded } of layers) {
+    if (!faded) {
+      drawScene(ctx, scene, palette);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = FADED_ALPHA;
+    drawScene(ctx, scene, palette);
+    ctx.restore();
+  }
   if (selection) drawSelection(ctx, selection, camera.zoom, palette);
 }
